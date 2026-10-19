@@ -1,0 +1,882 @@
+<!doctype html>
+<html data-family="nullcloud" lang="en" data-theme="oled" data-accent="teal">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;" />
+<title>NullCloud</title>
+<style>
+  /* Meridian family design system (shared with Gaming, Parallel and Chat). NullCloud accent: teal #22D3A6, ambient: mist. */
+  :root {
+    --bg:#14161c; --fg:#F2F3F5; --muted:#9AA0AB; --line:rgba(255,255,255,.10);
+    --accent:#22D3A6; --accent2:#A7F3E0; --btnfg:#04120E; --plate:#1E212B; --field:#12141A;
+    --header:rgba(20,22,28,.96); --win:#181B24; --icon:#F4F6F8; --bad:#ef4444;
+    --accent-border:rgba(34,211,166,.55); --accent-strong:rgba(34,211,166,.75); --accent-glow:rgba(34,211,166,.28);
+    --ease:cubic-bezier(0.25, 1, 0.5, 1);
+    --frame-w:1px; --frame-c:var(--accent); --frame-r:16px; --cell-gap:8px; --inset:16px;
+    color-scheme: dark;
+  }
+  html[data-theme="dark"] { --bg:#01040c; --fg:#F4F7FF; --muted:#93A0BA; --plate:#0c1b22; --field:#07101c; --header:rgba(1,4,12,.96); --win:#06141a; --icon:#F4F7FF; }
+  html[data-theme="oled"] { --bg:#000; --fg:#E4E2DC; --muted:#8A8A8A; --plate:#000; --field:#000; --header:#000; --win:#000; --icon:#E4E2DC; }
+  html[data-theme="light"] { --bg:#f3ecdf; --fg:#1c1610; --muted:#6d5d4c; --plate:#fffaf3; --field:#fff; --header:rgba(246,241,232,.97); --win:#f6efe4; --icon:#1c1610; --bad:#b91c1c; color-scheme: light; }
+  @media (prefers-color-scheme: light) {
+    html[data-theme="system"] { --bg:#f3ecdf; --fg:#1c1610; --muted:#6d5d4c; --plate:#fffaf3; --field:#fff; --header:rgba(246,241,232,.97); --win:#f6efe4; --icon:#1c1610; --bad:#b91c1c; color-scheme: light; }
+  }
+  * { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; min-height: 100dvh; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; border-color: var(--accent); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+
+  header { position: relative; z-index: 8; flex: none; display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 8px; background: var(--header); }
+  .brandlogo { width: 40px; height: 40px; flex: none; color: var(--icon); }
+  .brandmark { width: 100%; height: 100%; display: block; }
+  .brandmark .merline { stroke: var(--accent); }
+  .titlestack { display: flex; flex-direction: column; min-width: 0; }
+  .titlestack b { font-size: 1.05rem; font-weight: 650; line-height: 1.1; }
+  .titlestack span { color: var(--muted); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .grow { flex: 1; min-width: 0; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 6px; vertical-align: middle; }
+  .dot.on { background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+  .dot.bad { background: var(--bad); }
+
+  .ghost, .btn { border-radius: 14px; min-height: 44px; padding: 0 14px; }
+  .ghost { background: transparent; border: 1px solid var(--accent-border); color: var(--accent); }
+  .ghost.on { background: var(--accent); color: var(--btnfg); border-color: var(--accent); }
+  .ghost.danger { color: var(--bad); border-color: var(--bad); }
+  .btn { background: var(--accent); color: var(--btnfg); border: 0; font-weight: 650; width: 100%; border-radius: 16px; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btnrow > * { flex: 1 1 120px; }
+
+  #main { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 8px calc(68px + env(safe-area-inset-bottom)); }
+  .win { position: relative; display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; border: var(--frame-w) solid var(--frame-c); border-radius: var(--frame-r); background: color-mix(in srgb, var(--win) 88%, transparent); overflow: hidden; }
+  .wintop { position: relative; display: flex; align-items: center; justify-content: center; height: 48px; padding: 0 16px; }
+  .wintop b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wintop::after { content: ""; position: absolute; left: var(--inset); right: var(--inset); bottom: 0; height: 1px; background: var(--accent); opacity: .45; }
+  .winbody { flex: 1; min-height: 0; overflow: auto; padding: 16px 16px 32px; overscroll-behavior: contain; }
+
+  .stack { display: flex; flex-direction: column; gap: 16px; }
+  .plate { display: flex; flex-direction: column; gap: 10px; }
+  .stack > .plate + .plate { position: relative; padding-top: 16px; }
+  .stack > .plate + .plate::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--accent); opacity: .45; }
+  .sec { color: var(--accent); font-size: 13px; font-weight: 650; margin: 0; letter-spacing: .14em; text-transform: uppercase; text-shadow: 0 0 12px var(--accent-glow); }
+  .muted { color: var(--muted); font-size: .8125rem; margin: 0; }
+  p { margin: 0; }
+  /* Read-only rows: label left, value right, a 16px-inset divider between rows. */
+  .kv { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 10px 0; }
+  .kv + .kv::before, .row + .row::before, .setrow + .setrow::before { content: ""; position: absolute; top: 0; left: var(--inset); right: var(--inset); height: 1px; background: var(--line); }
+  .kv span { color: var(--muted); font-size: .8125rem; }
+  .kv b { font-weight: 400; font-size: .8125rem; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .list { display: flex; flex-direction: column; }
+  .row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 10px 0; background: transparent; border: 0; text-align: left; }
+  .row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .pill { flex: none; font-size: .75rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--accent-border); color: var(--accent); }
+  .setrow { position: relative; padding: 12px 0; }
+  .setrow .k { margin-bottom: 8px; color: var(--muted); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; }
+  .seg, .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg .ghost, .chips .ghost { width: auto; min-height: 40px; }
+  label.f { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: .8125rem; }
+  input, textarea, select { width: 100%; background: var(--field); color: var(--fg); border: 1px solid var(--accent-strong); border-radius: 12px; padding: 12px; }
+  textarea { min-height: 120px; resize: vertical; }
+  .out { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9375rem; line-height: 1.5; padding: 12px; border: 1px solid var(--accent-border); border-radius: 12px; min-height: 64px; }
+  .out:empty::before { content: attr(data-empty); color: var(--muted); }
+  .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: .875rem; }
+  code { font: .8125rem/1.4 ui-monospace, monospace; color: var(--accent2); overflow-wrap: anywhere; }
+
+  nav { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 5; display: flex; gap: var(--cell-gap); }
+  nav button { position: relative; flex: 1 1 0; min-width: 0; height: 52px; border: var(--frame-w) solid var(--frame-c); border-radius: var(--frame-r); background: var(--header); color: var(--muted); font-size: .6875rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  nav button svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  nav button.on { color: var(--accent); }
+  nav button.on::before { content: ""; position: absolute; top: 4px; left: 50%; width: 18px; height: 3px; border-radius: 3px; background: var(--accent); transform: translateX(-50%); }
+  @media (min-width: 720px) {
+    nav { top: 72px; bottom: 10px; right: auto; width: 96px; flex-direction: column; }
+    nav button { flex: 0 0 auto; height: 56px; }
+    #main { padding: 8px 10px 10px 116px; }
+    .win { max-width: 1100px; width: 100%; margin: 0 auto; }
+  }
+  .toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); z-index: 20; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 14px; border: 1px solid var(--accent); background: var(--plate); color: var(--fg); font-size: .875rem; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s var(--ease); }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* NullCloud ambient: mist. Two soft clouds drift and thin out, as if they dissolve. Gaming pulses, Parallel scans, Chat waves. */
+  .ambient-mist { pointer-events: none; position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+  .ambient-mist::before, .ambient-mist::after { content: ""; position: absolute; width: 90vmax; height: 60vmax; border-radius: 50%; background: radial-gradient(closest-side, rgba(34,211,166,.16), rgba(34,211,166,.05) 55%, transparent); filter: blur(24px); }
+  .ambient-mist::before { left: -30vmax; top: -10vmax; animation: mistA 26s ease-in-out infinite; }
+  .ambient-mist::after { right: -35vmax; bottom: -20vmax; animation: mistB 32s ease-in-out infinite; }
+  @keyframes mistA { 0%,100% { transform: translate(0,0) scale(1); opacity: .9; } 50% { transform: translate(28vmax, 12vmax) scale(1.15); opacity: .25; } }
+  @keyframes mistB { 0%,100% { transform: translate(0,0) scale(1.1); opacity: .3; } 50% { transform: translate(-24vmax, -16vmax) scale(.9); opacity: .85; } }
+  html[data-motion="reduce"] .ambient-mist::before, html[data-motion="reduce"] .ambient-mist::after { animation: none; opacity: .4; }
+  @media (prefers-reduced-motion: reduce) { html[data-motion="system"] .ambient-mist::before, html[data-motion="system"] .ambient-mist::after { animation: none; opacity: .4; } }
+  html[data-theme="light"] .ambient-mist { opacity: .6; }
+</style>
+<script>
+/* MERIDIAN_FAMILY_UI
+   Shared family row: Download → Downloading → Verifying → Installing → Open.
+   Calls window.MeridianInstall when the native bridge is present (PackageInstaller + SHA-256).
+   Manual update check lives on the same card. Nothing runs until a tap. */
+(function () {
+  var APPS = [
+    { name: "Meridian Core", pkg: "com.meridian.core", accent: "#C5CAD3" },
+    { name: "Meridian Gaming", pkg: "com.meridian.shell.gaming", accent: "#FF5A1F" },
+    { name: "Parallel", pkg: "com.meridian.parallel", accent: "#3B9EFF" },
+    { name: "Meridian Chat", pkg: "com.meridian.chat", accent: "#8B6CFF" },
+    { name: "NullCloud", pkg: "com.meridian.nullcloud", accent: "#22D3A6" }
+  ];
+  var COPY = {
+    en: {
+      section: "Meridian family",
+      download: "Download", downloading: "Downloading", verifying: "Verifying", installing: "Installing",
+      open: "Open", retry: "Retry",
+      installed: "Installed — tap to open", missing: "Not installed",
+      hash: "Checking SHA-256", installer: "Opening the system installer", failed: "Download failed",
+      update: "Check for updates", upTitle: "Update", upToDate: "You're up to date.",
+      available: "A newer version is published.", size: "Size", hashLabel: "SHA-256",
+      close: "Close", go: "Update", checking: "Checking…",
+      noBridge: "This installed build has no download bridge yet. Open Meridian Core and use Meridian family there — Core downloads, checks SHA-256, and opens the system installer.",
+      pct: "Downloading {n}%"
+    },
+    hr: {
+      section: "Meridian obitelj",
+      download: "Preuzmi", downloading: "Preuzimanje", verifying: "Provjera", installing: "Instaliranje",
+      open: "Otvori", retry: "Pokušaj ponovno",
+      installed: "Instalirano — dodirni za otvaranje", missing: "Nije instalirano",
+      hash: "Provjera SHA-256", installer: "Otvaranje sistemskog instalacijskog programa", failed: "Preuzimanje nije uspjelo",
+      update: "Provjeri nadogradnje", upTitle: "Nadogradnja", upToDate: "Nema novije verzije.",
+      available: "Objavljena je novija verzija.", size: "Veličina", hashLabel: "SHA-256",
+      close: "Zatvori", go: "Nadogradi", checking: "Provjeravam…",
+      noBridge: "Ova instalirana verzija još nema most za preuzimanje. Otvori Meridian Core i koristi Meridian obitelj — Core preuzima, provjerava SHA-256 i otvara sistemski instalacijski program.",
+      pct: "Preuzimanje {n}%"
+    }
+  };
+  var jobs = {};
+
+  function tr() {
+    var lang = "en";
+    try {
+      if (window.prefs && prefs.lang) lang = String(prefs.lang).slice(0, 2);
+      else lang = (document.documentElement.getAttribute("lang") || "en").slice(0, 2);
+    } catch (e) {}
+    return COPY[lang] || COPY.en;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function css() {
+    if (document.getElementById("mfam-style")) return;
+    var st = document.createElement("style");
+    st.id = "mfam-style";
+    st.textContent = [
+      ".famrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:10px 0;margin:0;background:transparent;border:0;border-radius:0;color:inherit;font:inherit;text-align:left;cursor:pointer}",
+      ".famrow .fammeta{min-width:0;flex:1 1 auto}",
+      ".famrow .fammeta b{display:block;font-weight:650}",
+      ".famrow .fammeta .muted{display:block;margin-top:2px;overflow-wrap:anywhere}",
+      ".famrow .pill{flex:none;white-space:nowrap}",
+      ".fambar{height:3px;border-radius:99px;background:rgba(255,255,255,.14);margin-top:8px;overflow:hidden}",
+      ".fambar i{display:block;height:100%;background:var(--accent);width:0}",
+      ".famupdate{width:100%;margin-top:8px}",
+      ".mfam-veil{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:10000;display:flex;align-items:flex-end;justify-content:center}",
+      ".mfam-sheet{width:100%;max-width:520px;box-sizing:border-box;margin:12px;padding:18px;border-radius:18px;background:#141416;color:#E4E2DC;border:1px solid #2C2C30;display:flex;flex-direction:column;gap:10px}",
+      ".mfam-sheet p{margin:0;line-height:1.4}",
+      ".mfam-sheet .muted{color:#9A9A96}",
+      ".mfam-actions{display:flex;gap:8px;flex-wrap:wrap}",
+      ".mfam-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:inherit;font:inherit}"
+    ].join("");
+    document.head.appendChild(st);
+  }
+  function installed(pkg) {
+    try { return !!(window.MeridianPhone && MeridianPhone.appInstalled && MeridianPhone.appInstalled(pkg)); }
+    catch (e) { return false; }
+  }
+  function phaseOf(pkg) {
+    var j = jobs[pkg];
+    if (j && j.phase && j.phase !== "idle") return j.phase;
+    return installed(pkg) ? "open" : "download";
+  }
+  function pill(phase) {
+    var t = tr();
+    if (phase === "open") return t.open;
+    if (phase === "downloading") return t.downloading;
+    if (phase === "verifying") return t.verifying;
+    if (phase === "installing") return t.installing;
+    if (phase === "error") return t.retry;
+    return t.download;
+  }
+  function sub(pkg, phase) {
+    var t = tr();
+    var j = jobs[pkg] || {};
+    if (phase === "open") return t.installed;
+    if (phase === "downloading") return t.pct.replace("{n}", String(Math.round((j.progress || 0) * 100)));
+    if (phase === "verifying") return t.hash;
+    if (phase === "installing") return t.installer;
+    if (phase === "error") return j.detail || t.failed;
+    return t.missing;
+  }
+  function rowHtml(pkg) {
+    css();
+    var f = null;
+    for (var i = 0; i < APPS.length; i++) if (APPS[i].pkg === pkg) f = APPS[i];
+    if (!f) return "";
+    var phase = phaseOf(pkg);
+    var pct = Math.round(((jobs[pkg] || {}).progress || 0) * 100);
+    var bar = phase === "downloading" ? '<div class="fambar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' : "";
+    return '<button class="row famrow" type="button" data-fam-pkg="' + esc(pkg) + '"><span class="fammeta"><b style="color:' + f.accent + '">' + esc(f.name) + '</b><span class="muted">' + esc(sub(pkg, phase)) + '</span>' + bar + '</span><span class="pill">' + esc(pill(phase)) + '</span></button>';
+  }
+  function plate(selfPkg) {
+    css();
+    var t = tr();
+    var rows = APPS.filter(function (f) { return f.pkg !== selfPkg; }).map(function (f) { return rowHtml(f.pkg); }).join("");
+    return '<article class="plate stack" id="familyplate"><p class="sec">' + esc(t.section) + '</p><div class="list">' + rows + '</div><button class="ghost famupdate" type="button" data-fam-update="1">' + esc(t.update) + '</button></article>';
+  }
+  function rerender() {
+    try { if (typeof render === "function") { render(); return; } } catch (e) {}
+    try { if (typeof paint === "function") { paint(); return; } } catch (e) {}
+  }
+  function act(pkg) {
+    var phase = phaseOf(pkg);
+    if (phase === "downloading" || phase === "verifying" || phase === "installing") return;
+    try { if (window.MeridianPhone && MeridianPhone.haptic && window.prefs && prefs.haptics !== false) MeridianPhone.haptic(); } catch (e) {}
+    if (phase === "open") {
+      try { if (window.MeridianPhone && MeridianPhone.openApp) MeridianPhone.openApp(pkg); } catch (e) {}
+      return;
+    }
+    if (!(window.MeridianInstall && MeridianInstall.downloadPackage)) {
+      jobs[pkg] = { phase: "error", detail: tr().noBridge };
+      rerender();
+      return;
+    }
+    jobs[pkg] = { phase: "downloading", progress: 0, detail: "" };
+    rerender();
+    try { MeridianInstall.downloadPackage(pkg); }
+    catch (e) { jobs[pkg] = { phase: "error", detail: String(e && e.message || e) }; rerender(); }
+  }
+  function showSheet(html, onClick) {
+    var old = document.getElementById("mfam-veil");
+    if (old) old.remove();
+    var v = document.createElement("div");
+    v.id = "mfam-veil";
+    v.className = "mfam-veil";
+    v.innerHTML = '<div class="mfam-sheet" role="dialog">' + html + '</div>';
+    v.addEventListener("click", function (ev) {
+      var a = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-mfam");
+      if (ev.target === v || a === "close") { v.remove(); return; }
+      if (onClick) onClick(a, v);
+    });
+    document.body.appendChild(v);
+  }
+  function checkUpdate() {
+    var t = tr();
+    if (!(window.MeridianInstall && MeridianInstall.checkUpdate)) {
+      showSheet('<b>' + esc(t.upTitle) + '</b><p>' + esc(t.noBridge) + '</p><div class="mfam-actions"><button type="button" data-mfam="close">' + esc(t.close) + '</button></div>');
+      return;
+    }
+    showSheet('<b>' + esc(t.upTitle) + '</b><p>' + esc(t.checking) + '</p>');
+    try { MeridianInstall.checkUpdate(); }
+    catch (e) { showSheet('<b>' + esc(t.upTitle) + '</b><p>' + esc(e && e.message || e) + '</p><div class="mfam-actions"><button type="button" data-mfam="close">' + esc(t.close) + '</button></div>'); }
+  }
+  window.meridianInstallProgress = function (pkg, phase, progress, detail) {
+    if (phase === "installed" || phase === "done") { delete jobs[pkg]; }
+    else jobs[pkg] = { phase: phase, progress: Number(progress) || 0, detail: detail || "" };
+    rerender();
+  };
+  window.meridianUpdateResult = function (raw) {
+    var t = tr();
+    var info = {};
+    try { info = typeof raw === "string" ? JSON.parse(raw) : (raw || {}); }
+    catch (e) { info = { status: "error", message: String(raw) }; }
+    if (info.status === "current") {
+      showSheet('<b>' + esc(t.upTitle) + '</b><p>' + esc(info.message || t.upToDate) + '</p><div class="mfam-actions"><button type="button" data-mfam="close">' + esc(t.close) + '</button></div>');
+      return;
+    }
+    if (info.status === "available") {
+      var meta = t.size + " " + (info.sizeLabel || "") + " · " + t.hashLabel + " " + String(info.sha256 || "").slice(0, 16) + "…";
+      showSheet('<b>' + esc(t.upTitle) + '</b><p>' + esc(info.versionName || t.available) + '</p><p>' + esc(info.changelog || "") + '</p><p class="muted">' + esc(meta) + '</p><div class="mfam-actions"><button type="button" data-mfam="go">' + esc(t.go) + '</button><button type="button" data-mfam="close">' + esc(t.close) + '</button></div>', function (a) {
+        if (a === "go") {
+          try { MeridianInstall.downloadUpdate(); } catch (e) {}
+        }
+      });
+      return;
+    }
+    showSheet('<b>' + esc(t.upTitle) + '</b><p>' + esc(info.message || t.failed) + '</p><div class="mfam-actions"><button type="button" data-mfam="close">' + esc(t.close) + '</button></div>');
+  };
+  document.addEventListener("click", function (ev) {
+    var el = ev.target && ev.target.closest && ev.target.closest("[data-fam-pkg]");
+    if (el) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      act(el.getAttribute("data-fam-pkg"));
+      return;
+    }
+    var up = ev.target && ev.target.closest && ev.target.closest("[data-fam-update]");
+    if (!up) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    checkUpdate();
+  }, true);
+
+  window.MeridianFamilyUi = { plate: plate, rowHtml: rowHtml, apps: APPS };
+})();
+
+</script>
+</head>
+<body>
+<div class="ambient-mist" aria-hidden="true"></div>
+<header>
+  <span class="brandlogo" data-mark role="img" aria-label="NullCloud"></span>
+  <div class="titlestack"><b>NullCloud</b><span id="status"><i class="dot"></i></span></div>
+  <div class="grow"></div>
+  <button class="ghost" id="startbtn" type="button"></button>
+</header>
+<main id="main"></main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<nav aria-label="Main">
+  <button type="button" data-view="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18z"/></svg><span data-t="navHome"></span></button>
+  <button type="button" data-view="read"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM9 12h6M9 16h6"/></svg><span data-t="navRead"></span></button>
+  <button type="button" data-view="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M10 4v16M15 5l4 15"/></svg><span data-t="navLibrary"></span></button>
+  <button type="button" data-view="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 12h10M4 16h16"/></svg><span data-t="navTools"></span></button>
+  <button type="button" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span data-t="navSettings"></span></button>
+</nav>
+<script>
+/* Meridian Core onboarding card. Usage: MeridianCoreCard.html(opts) returns markup ("" when not
+   needed or dismissed); call MeridianCoreCard.wire(root, onChange) after the markup is in the page.
+   opts: { need: "installed" | "running", lang: "en" | "hr", why: {en, hr} } */
+(function () {
+  var KEY = "m-core-card-dismissed";
+  var T = {
+    en: { title: "This needs Meridian Core", install: "Install Core", open: "Open Core", later: "Not now",
+          sheetTitle: "Get Meridian Core", close: "Close", have: "I have the APK",
+          where: "Core comes in the same package as this app: open the folder MeridianCore, unzip MeridianCore.zip and install MeridianCore.apk. It is signed with the same key as this app.",
+          steps: "1. Tap I have the APK: your Downloads open. 2. Tap MeridianCore.apk and allow installing from that app if Android asks. 3. Open Core and pair it once (6-digit code from Wireless debugging).",
+          noDl: "Could not open Downloads. Open MeridianCore.apk from your file manager.",
+          paired: "Core is installed but not started. Open it and tap Start Core.",
+          notPaired: "Core is installed but not paired yet. Open it to pair once." },
+    hr: { title: "Za ovo treba Meridian Core", install: "Instaliraj Core", open: "Otvori Core", later: "Ne sada",
+          sheetTitle: "Nabavi Meridian Core", close: "Zatvori", have: "Imam APK",
+          where: "Core dolazi u istom paketu kao ovaj app: otvori mapu MeridianCore, raspakiraj MeridianCore.zip i instaliraj MeridianCore.apk. Potpisan je istim ključem kao ovaj app.",
+          steps: "1. Dodirni Imam APK: otvaraju se Preuzimanja. 2. Dodirni MeridianCore.apk i dopusti instalaciju iz tog appa ako Android pita. 3. Otvori Core i upari ga jednom (6-znamenkasti kod iz Bežičnog otklanjanja pogrešaka).",
+          noDl: "Preuzimanja se nisu otvorila. Otvori MeridianCore.apk iz upravitelja datoteka.",
+          paired: "Core je instaliran, ali nije pokrenut. Otvori ga i dodirni Pokreni Core.",
+          notPaired: "Core je instaliran, ali još nije uparen. Otvori ga i upari jednom." }
+  };
+  var cache = { at: 0, need: "", state: "" };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function tr(lang) { return T[String(lang || "en").slice(0, 2) === "hr" ? "hr" : "en"]; }
+  function state(need) {
+    if (!window.MeridianCoreLink) return "running";
+    var now = Date.now();
+    if (cache.need === need && now - cache.at < 15000) return cache.state;
+    var s = "running";
+    try { s = String(MeridianCoreLink.state(need === "running")); } catch (e) {}
+    cache = { at: now, need: need, state: s };
+    return s;
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) cache.at = 0; });
+  function css() {
+    if (document.getElementById("mcc-style")) return;
+    var st = document.createElement("style");
+    st.id = "mcc-style";
+    st.textContent =
+      ".mcc{border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:14px;margin:12px 0;display:flex;flex-direction:column;gap:10px}" +
+      ".mcc b{font-size:1rem}.mcc p{margin:0;opacity:.8;font-size:.88rem;line-height:1.35}" +
+      ".mcc-row{display:flex;gap:10px;flex-wrap:wrap}" +
+      ".mcc-btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;font:inherit}" +
+      ".mcc-btn.pri{border-color:currentColor;font-weight:600}" +
+      ".mcc-veil{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:flex-end;justify-content:center}" +
+      ".mcc-sheet{width:100%;max-width:560px;box-sizing:border-box;margin:12px;padding:18px;border-radius:18px;border:1px solid rgba(127,127,127,.35);background:#111;color:#eee;display:flex;flex-direction:column;gap:12px}" +
+      ".mcc-sheet p{margin:0;font-size:.9rem;line-height:1.4;opacity:.9}";
+    document.head.appendChild(st);
+  }
+  function sheet(lang) {
+    var t = tr(lang);
+    css();
+    var v = document.createElement("div");
+    v.className = "mcc-veil";
+    v.innerHTML = '<div class="mcc-sheet" role="dialog" aria-label="' + esc(t.sheetTitle) + '"><b>' + esc(t.sheetTitle) + '</b><p>' + esc(t.where) + '</p><p>' + esc(t.steps) + '</p>' +
+      '<div class="mcc-row"><button type="button" class="mcc-btn pri" data-mcc="have">' + esc(t.have) + '</button><button type="button" class="mcc-btn" data-mcc="close">' + esc(t.close) + '</button></div></div>';
+    v.addEventListener("click", function (e) {
+      var a = e.target && e.target.getAttribute && e.target.getAttribute("data-mcc");
+      if (e.target === v || a === "close") { v.remove(); return; }
+      if (a === "have") {
+        var ok = false;
+        try { ok = MeridianCoreLink.downloads(); } catch (x) {}
+        if (!ok) { var p = document.createElement("p"); p.textContent = t.noDl; v.firstChild.appendChild(p); }
+      }
+    });
+    document.body.appendChild(v);
+  }
+  window.MeridianCoreCard = {
+    html: function (o) {
+      o = o || {};
+      var need = o.need === "running" ? "running" : "installed";
+      try { if (localStorage.getItem(KEY) === "1") return ""; } catch (e) {}
+      var s = state(need);
+      if (s === "running" || (need === "installed" && s !== "missing")) return "";
+      css();
+      var t = tr(o.lang), why = (o.why && (o.why[String(o.lang || "en").slice(0, 2)] || o.why.en)) || "";
+      var missing = s === "missing";
+      var extra = missing ? "" : '<p>' + esc(s === "paired" ? t.paired : t.notPaired) + '</p>';
+      return '<div class="mcc" data-mcc-card="1"><b>' + esc(t.title) + '</b><p>' + esc(why) + '</p>' + extra +
+        '<div class="mcc-row"><button type="button" class="mcc-btn pri" data-mcc="' + (missing ? "install" : "open") + '">' + esc(missing ? t.install : t.open) + '</button>' +
+        '<button type="button" class="mcc-btn" data-mcc="later">' + esc(t.later) + '</button></div></div>';
+    },
+    wire: function (root, lang, onChange) {
+      (root || document).querySelectorAll("[data-mcc-card] [data-mcc]").forEach(function (b) {
+        b.onclick = function () {
+          var a = b.getAttribute("data-mcc");
+          if (a === "install") { if (window.MeridianInstall && MeridianInstall.downloadPackage) { try { MeridianInstall.downloadPackage("com.meridian.core"); } catch (e) { sheet(lang); } } else sheet(lang); }
+          else if (a === "open") { try { MeridianCoreLink.open(); } catch (e) {} cache.at = 0; }
+          else if (a === "later") {
+            try { localStorage.setItem(KEY, "1"); } catch (e) {}
+            var card = b.closest("[data-mcc-card]"); if (card) card.remove();
+            if (onChange) onChange();
+          }
+        };
+      });
+    }
+  };
+})();
+</script>
+<script>
+"use strict";
+const Phone = window.MeridianPhone || null;
+
+/* ---------- shared family prefs (same key and fields as Gaming, Parallel and Chat) ---------- */
+const PREFS_KEY = "m-prefs";
+const SHARED = ["theme", "accent", "refresh", "haptics", "motion", "lang", "notices"];
+const prefs = (function () {
+  const p = { theme: "oled", accent: "teal", haptics: true, motion: "system", lang: "en", notices: true };
+  try { const s = JSON.parse(localStorage.getItem(PREFS_KEY) || "null"); if (s && typeof s === "object") SHARED.forEach(function (k) { if (s[k] !== undefined) p[k] = s[k]; }); } catch (e) {}
+  return p;
+})();
+function savePrefs() {
+  try {
+    const s = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}") || {};
+    SHARED.forEach(function (k) { if (prefs[k] !== undefined) s[k] = prefs[k]; });
+    localStorage.setItem(PREFS_KEY, JSON.stringify(s));
+  } catch (e) {}
+}
+/* Each family app keeps its own accent slot; an accent another app owns falls back to teal here. */
+const ACCENTS = { teal: "#22D3A6", cyan: "#00D4FF", mint: "#34d399", amber: "#c4a46a", violet: "#a78bfa", rose: "#fb7185" };
+const ACCENTS_LIGHT = { teal: "#0F7F66", cyan: "#007EA7", mint: "#0f766e", amber: "#8a6a3e", violet: "#6d28d9", rose: "#be123c" };
+const THEMES = ["system", "dark", "oled", "light"];
+const LANGS = [["en", "English"], ["hr", "Hrvatski"], ["de", "Deutsch"], ["ja", "日本語"], ["hi", "हिन्दी"], ["es", "Español"], ["fr", "Français"]];
+
+const I18N = {
+  en: {
+    navHome: "Home", navRead: "Read", navLibrary: "Library", navTools: "Tools", navSettings: "Settings",
+    online: "Server running", offline: "Server off", noToken: "Token needed", start: "Start", stop: "Stop",
+    homeTitle: "On-device, no cloud AI", homeIntro: "Summarize, question or translate any page, text or PDF with a model running on this phone. Works in Airplane Mode.",
+    status: "Status", model: "Model", compute: "Compute", server: "Server", token: "Token", saved: "Saved", missing: "Missing",
+    readNow: "Read something", openLibrary: "Open library",
+    readTitle: "Read", urlLabel: "Page address", textLabel: "Or paste text", pdf: "PDF", pickPdf: "Choose PDF", clearPdf: "Remove PDF",
+    mode: "Task", question: "Your question", langOut: "Answer language (optional)", run: "Run on-device", running: "Working…", stopRun: "Stop",
+    result: "Result", resultEmpty: "The answer streams here.", copy: "Copy", share: "Share", save: "Save to library", copied: "Copied", savedLib: "Saved to library",
+    m_summary: "Summary", m_facts: "Key facts", m_claims: "Claims check", m_eli5: "Simple words", m_translate: "Translate", m_ask: "Ask", m_recipe: "Recipe",
+    libTitle: "Library", search: "Search your notes", empty: "Nothing saved yet.", del: "Delete", deleted: "Deleted", back: "Back",
+    toolsTitle: "Tools", setup: "Set up NullCloud", setupSteps: ["Install Termux and Termux:API from F-Droid.", "In Termux run the setup line below once.", "Termux → ⋮ Settings: allow external apps (allow-external-apps = true in ~/.termux/termux.properties).", "Come back and tap Start. Allow the Termux permission when Android asks."],
+    connection: "Connection", serverAddr: "Server address", tokenField: "Token", getToken: "Read token from Termux", saveConn: "Save", badServer: "Use http://127.0.0.1:port or an https:// address.", badToken: "That does not look like a NullCloud token.",
+    termuxApp: "Termux app settings", family: "Meridian family", famOpen: "Installed — tap to open", famGet: "Not installed", open: "Open", soon: "Get",
+    setTitle: "Settings", theme: "Theme", accent: "Accent", language: "Language", motion: "Motion", haptics: "Haptics", notices: "Notices", on: "On", off: "Off",
+    th_system: "System", th_dark: "Dark", th_oled: "OLED", th_light: "Light", mo_system: "System", mo_full: "Full", mo_reduce: "Reduced",
+    sharedNote: "Theme, language, motion, haptics and notices are shared with the other Meridian apps on this phone.",
+    t_sent: "Sent to Termux.", t_denied: "Termux permission was denied.", t_no: "Install Termux first.", t_blocked: "Termux refused. Allow external apps in Termux settings.", t_token: "Token saved.", t_tokenMissing: "No token yet. Start the server once in Termux.",
+    e_net: "Cannot reach the server. Start it first.", e_auth: "Wrong or missing token. Open Tools → Connection.", e_pdfBig: "PDF is larger than 16 MB.", e_pdfRead: "Could not read that PDF.", e_noInput: "Add a page address, text or PDF.",
+    about: "About", privacy: "Pages and answers stay on this phone. NullCloud has no account and no cloud.", version: "Version"
+  },
+  hr: {
+    navHome: "Početna", navRead: "Čitaj", navLibrary: "Knjižnica", navTools: "Alati", navSettings: "Postavke",
+    online: "Server radi", offline: "Server ugašen", noToken: "Treba token", start: "Pokreni", stop: "Zaustavi",
+    homeTitle: "AI na uređaju, bez oblaka", homeIntro: "Sažmi, ispitaj ili prevedi bilo koju stranicu, tekst ili PDF modelom koji radi na ovom mobitelu. Radi i u načinu rada u zrakoplovu.",
+    status: "Stanje", model: "Model", compute: "Računanje", server: "Server", token: "Token", saved: "Spremljen", missing: "Nedostaje",
+    readNow: "Pročitaj nešto", openLibrary: "Otvori knjižnicu",
+    readTitle: "Čitaj", urlLabel: "Adresa stranice", textLabel: "Ili zalijepi tekst", pdf: "PDF", pickPdf: "Odaberi PDF", clearPdf: "Makni PDF",
+    mode: "Zadatak", question: "Tvoje pitanje", langOut: "Jezik odgovora (neobavezno)", run: "Pokreni na uređaju", running: "Radim…", stopRun: "Zaustavi",
+    result: "Rezultat", resultEmpty: "Odgovor stiže ovdje.", copy: "Kopiraj", share: "Podijeli", save: "Spremi u knjižnicu", copied: "Kopirano", savedLib: "Spremljeno u knjižnicu",
+    m_summary: "Sažetak", m_facts: "Ključne činjenice", m_claims: "Provjera tvrdnji", m_eli5: "Jednostavno", m_translate: "Prijevod", m_ask: "Pitaj", m_recipe: "Recept",
+    libTitle: "Knjižnica", search: "Pretraži bilješke", empty: "Još ništa nije spremljeno.", del: "Obriši", deleted: "Obrisano", back: "Natrag",
+    toolsTitle: "Alati", setup: "Postavljanje NullClouda", setupSteps: ["Instaliraj Termux i Termux:API s F-Droida.", "U Termuxu jednom pokreni naredbu ispod.", "Termux → ⋮ Postavke: dopusti vanjske aplikacije (allow-external-apps = true u ~/.termux/termux.properties).", "Vrati se i dodirni Pokreni. Dopusti Termux dozvolu kad Android pita."],
+    connection: "Veza", serverAddr: "Adresa servera", tokenField: "Token", getToken: "Pročitaj token iz Termuxa", saveConn: "Spremi", badServer: "Koristi http://127.0.0.1:port ili https:// adresu.", badToken: "To ne izgleda kao NullCloud token.",
+    termuxApp: "Postavke Termux aplikacije", family: "Meridian obitelj", famOpen: "Instalirano — dodirni za otvaranje", famGet: "Nije instalirano", open: "Otvori", soon: "Nabavi",
+    setTitle: "Postavke", theme: "Tema", accent: "Akcent", language: "Jezik", motion: "Animacije", haptics: "Vibracija", notices: "Obavijesti", on: "Uključeno", off: "Isključeno",
+    th_system: "Sustav", th_dark: "Tamna", th_oled: "OLED", th_light: "Svijetla", mo_system: "Sustav", mo_full: "Pune", mo_reduce: "Smanjene",
+    sharedNote: "Tema, jezik, animacije, vibracija i obavijesti dijele se s ostalim Meridian aplikacijama na ovom mobitelu.",
+    t_sent: "Poslano Termuxu.", t_denied: "Termux dozvola je odbijena.", t_no: "Prvo instaliraj Termux.", t_blocked: "Termux je odbio. Dopusti vanjske aplikacije u Termux postavkama.", t_token: "Token spremljen.", t_tokenMissing: "Tokena još nema. Pokreni server jednom u Termuxu.",
+    e_net: "Server nije dostupan. Prvo ga pokreni.", e_auth: "Krivi ili nedostaje token. Otvori Alati → Veza.", e_pdfBig: "PDF je veći od 16 MB.", e_pdfRead: "Ne mogu pročitati taj PDF.", e_noInput: "Dodaj adresu stranice, tekst ili PDF.",
+    about: "O aplikaciji", privacy: "Stranice i odgovori ostaju na ovom mobitelu. NullCloud nema račun ni oblak.", version: "Verzija"
+  }
+};
+function t(k) { const pack = I18N[prefs.lang] || I18N.en; return pack[k] !== undefined ? pack[k] : (I18N.en[k] !== undefined ? I18N.en[k] : k); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")"; }
+function inkFor(hex) { const n = parseInt(hex.slice(1), 16); const l = (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; return l > 0.55 ? "#04120E" : "#FFFFFF"; }
+function isLight() { return prefs.theme === "light" || (prefs.theme === "system" && window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches); }
+function applySkin() {
+  const root = document.documentElement;
+  if (THEMES.indexOf(prefs.theme) < 0) prefs.theme = "oled";
+  const slot = ACCENTS[prefs.accent] ? prefs.accent : "teal";
+  const acc = isLight() ? ACCENTS_LIGHT[slot] : ACCENTS[slot];
+  root.setAttribute("data-theme", prefs.theme);
+  root.setAttribute("data-accent", slot);
+  root.setAttribute("data-motion", prefs.motion || "system");
+  root.lang = I18N[prefs.lang] ? prefs.lang : "en";
+  const st = root.style;
+  st.setProperty("--accent", acc);
+  st.setProperty("--btnfg", inkFor(acc));
+  st.setProperty("--line", hexA(acc, isLight() ? 0.22 : 0.18));
+  st.setProperty("--accent-border", hexA(acc, 0.55));
+  st.setProperty("--accent-strong", hexA(acc, 0.75));
+  st.setProperty("--accent-glow", hexA(acc, 0.28));
+}
+
+function meridianMark() {
+  return '<svg class="brandmark" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="1.7"/><path class="merline" d="M24 6.5v35" fill="none" stroke-width="1.7" stroke-linecap="round"/><path d="M27.2 20.4 32 24l-4.8 3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+let toastTimer = null;
+function toast(text) {
+  if (prefs.notices === false) return;
+  const el = document.getElementById("toast");
+  el.textContent = text;
+  el.className = "toast on";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.className = "toast"; }, 2400);
+}
+function tap() { if (prefs.haptics && Phone) try { Phone.haptic(); } catch (e) {} }
+
+/* ---------- server calls through the Java bridge ---------- */
+const calls = {};
+let callSeq = 0;
+function api(method, path, body, onChunk) {
+  return new Promise(function (resolve) {
+    if (!Phone) { resolve({ status: 0, text: "" }); return; }
+    const id = "c" + (++callSeq);
+    calls[id] = { text: "", onChunk: onChunk, resolve: resolve };
+    Phone.request(id, method, path, body ? JSON.stringify(body) : "");
+  });
+}
+window.ncChunk = function (id, part) { const c = calls[id]; if (!c) return; c.text += part; if (c.onChunk) c.onChunk(c.text); };
+window.ncDone = function (id, status) { const c = calls[id]; if (!c) return; delete calls[id]; c.resolve({ status: status, text: c.text }); };
+function json(r) { try { return JSON.parse(r.text); } catch (e) { return null; } }
+function errText(r) { if (r.status === 0) return t("e_net"); if (r.status === 401) return t("e_auth"); const j = json(r); return (j && j.error) || ("HTTP " + r.status); }
+
+/* ---------- state ---------- */
+const state = { view: "home", health: null, hasToken: false, pdf: null, mode: "summary", running: false, runId: 0, output: "", lastInput: null, library: [], libQuery: "", openItem: null };
+const MODES = ["summary", "facts", "claims", "eli5", "translate", "ask", "recipe"];
+const FAMILY = [
+  { label: "Meridian Gaming", pkg: "com.meridian.shell.gaming", accent: "#FF5A1F" },
+  { label: "Parallel", pkg: "com.meridian.parallel", accent: "#3B9EFF" },
+  { label: "Meridian Chat", pkg: "com.meridian.chat", accent: "#8B6CFF" },
+  { label: "NullCloud", pkg: "com.meridian.nullcloud", accent: "#22D3A6" }
+];
+const SELF_PKG = "com.meridian.nullcloud";
+
+async function refreshHealth() {
+  state.hasToken = !!(Phone && Phone.hasToken());
+  const r = await api("GET", "/health");
+  state.health = r.status === 200 ? json(r) : null;
+  paintStatus();
+  if (state.view === "home") render();
+}
+function paintStatus() {
+  const el = document.getElementById("status");
+  const up = !!state.health;
+  const cls = up ? (state.hasToken ? "dot on" : "dot bad") : "dot";
+  const txt = up ? (state.hasToken ? t("online") : t("noToken")) : t("offline");
+  el.innerHTML = '<i class="' + cls + '"></i>' + esc(txt);
+  const b = document.getElementById("startbtn");
+  b.textContent = up ? t("stop") : t("start");
+}
+
+/* ---------- views ---------- */
+function win(title, body) { return '<section class="win"><div class="wintop"><b>' + esc(title) + '</b></div><div class="winbody">' + body + '</div></section>'; }
+function kv(k, v) { return '<div class="kv"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>'; }
+
+function homeView() {
+  const h = state.health;
+  const c = h && h.compute;
+  const comp = c ? (c.gpu_layers > 0 ? "GPU " + (c.gpu_name || "") + " · " + c.gpu_layers + " layers" : "CPU · " + (c.cpu_threads || "?") + " threads") : "—";
+  return win("NullCloud",
+    '<div class="stack">' +
+      '<article class="plate"><p class="sec">' + esc(t("homeTitle")) + '</p><p class="muted">' + esc(t("homeIntro")) + '</p></article>' +
+      '<article class="plate"><p class="sec">' + esc(t("status")) + '</p><div>' +
+        kv(t("server"), h ? t("online") : t("offline")) +
+        kv(t("model"), h && h.model ? h.model : "—") +
+        kv(t("compute"), comp || "—") +
+        kv(t("token"), state.hasToken ? t("saved") : t("missing")) +
+      '</div></article>' +
+      '<article class="plate"><div class="btnrow"><button class="btn" type="button" data-go="read">' + esc(t("readNow")) + '</button><button class="ghost" type="button" data-go="library">' + esc(t("openLibrary")) + '</button></div></article>' +
+    '</div>');
+}
+
+function readView() {
+  const chips = MODES.map(function (m) { return '<button class="ghost' + (state.mode === m ? " on" : "") + '" type="button" data-mode="' + m + '">' + esc(t("m_" + m)) + '</button>'; }).join("");
+  const pdf = state.pdf ? '<div class="row"><span>' + esc(state.pdf.name) + '</span><button class="ghost danger" type="button" id="clearpdf">' + esc(t("clearPdf")) + '</button></div>' : '<button class="ghost" type="button" id="pickpdf">' + esc(t("pickPdf")) + '</button>';
+  const ask = state.mode === "ask" ? '<label class="f">' + esc(t("question")) + '<input id="q" autocomplete="off" /></label>' : "";
+  const lang = state.mode === "translate" || state.mode === "ask" || state.mode === "summary" ? '<label class="f">' + esc(t("langOut")) + '<input id="lang" autocomplete="off" placeholder="Hrvatski, English…" /></label>' : "";
+  return win(t("readTitle"),
+    '<div class="stack">' +
+      '<article class="plate">' +
+        '<label class="f">' + esc(t("urlLabel")) + '<input id="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" /></label>' +
+        '<label class="f">' + esc(t("textLabel")) + '<textarea id="text"></textarea></label>' + pdf +
+      '</article>' +
+      '<article class="plate"><p class="sec">' + esc(t("mode")) + '</p><div class="chips">' + chips + '</div>' + ask + lang +
+        '<button class="btn" type="button" id="run">' + esc(state.running ? t("running") : t("run")) + '</button>' +
+      '</article>' +
+      '<article class="plate"><p class="sec">' + esc(t("result")) + '</p><div class="out" id="out" aria-live="polite" data-empty="' + esc(t("resultEmpty")) + '">' + esc(state.output) + '</div>' +
+        '<div class="btnrow"><button class="ghost" type="button" id="copy">' + esc(t("copy")) + '</button><button class="ghost" type="button" id="share">' + esc(t("share")) + '</button><button class="ghost" type="button" id="save">' + esc(t("save")) + '</button></div>' +
+      '</article>' +
+    '</div>');
+}
+
+function libraryView() {
+  if (state.openItem) {
+    const it = state.openItem;
+    return win(it.title || it.url || t("libTitle"),
+      '<div class="stack"><article class="plate">' +
+        (it.url ? kv("URL", it.url) : "") + kv(t("mode"), it.mode || "") + kv("", it.created_at || "") +
+      '</article><article class="plate"><div class="out">' + esc(it.summary || it.content || "") + '</div>' +
+      '<div class="btnrow"><button class="ghost" type="button" id="libback">' + esc(t("back")) + '</button><button class="ghost" type="button" id="libcopy">' + esc(t("copy")) + '</button><button class="ghost danger" type="button" id="libdel">' + esc(t("del")) + '</button></div></article></div>');
+  }
+  const rows = state.library.map(function (it, i) {
+    return '<button class="row" type="button" data-item="' + i + '"><span><b>' + esc(it.title || it.url || "—") + '</b><br><span class="muted">' + esc((it.mode || "") + (it.created_at ? " · " + it.created_at : "")) + '</span></span><span class="pill">' + esc(t("open")) + '</span></button>';
+  }).join("");
+  return win(t("libTitle"),
+    '<div class="stack"><article class="plate"><input id="libq" type="search" autocomplete="off" placeholder="' + esc(t("search")) + '" value="' + esc(state.libQuery) + '" /></article>' +
+    '<article class="plate"><div class="list">' + (rows || '<p class="muted">' + esc(t("empty")) + '</p>') + '</div></article></div>');
+}
+
+function familyPlate() { return window.MeridianFamilyUi.plate(SELF_PKG); }
+
+function toolsView() {
+  const steps = t("setupSteps").map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("");
+  const srv = Phone ? Phone.server() : "http://127.0.0.1:8080";
+  return win(t("toolsTitle"),
+    '<div class="stack">' +
+      '<article class="plate"><p class="sec">' + esc(t("setup")) + '</p><ol class="steps">' + steps + '</ol>' +
+        '<code>pkg install -y git && git clone https://github.com/kukirin-ui/Nullcloud ~/nullcloud && bash ~/nullcloud/setup.sh</code>' +
+        '<button class="ghost" type="button" id="termuxset">' + esc(t("termuxApp")) + '</button></article>' +
+      '<article class="plate"><p class="sec">' + esc(t("connection")) + '</p>' +
+        '<label class="f">' + esc(t("serverAddr")) + '<input id="srv" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(srv) + '" /></label>' +
+        '<label class="f">' + esc(t("tokenField")) + '<input id="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(state.hasToken ? t("saved") : "") + '" /></label>' +
+        '<div class="btnrow"><button class="btn" type="button" id="saveconn">' + esc(t("saveConn")) + '</button><button class="ghost" type="button" id="gettoken">' + esc(t("getToken")) + '</button></div></article>' +
+      familyPlate() +
+    '</div>');
+}
+
+function seg(key, opts) {
+  return '<div class="seg">' + opts.map(function (o) { return '<button class="ghost' + (String(prefs[key]) === String(o[0]) ? " on" : "") + '" type="button" data-pref="' + key + '" data-val="' + o[0] + '">' + esc(o[1]) + '</button>'; }).join("") + '</div>';
+}
+// Meridian Core card (optional for NullCloud): shared settings. Settings only, only while Core is
+// missing, never again once dismissed.
+function coreCardHtml() {
+  if (!window.MeridianCoreCard) return "";
+  return MeridianCoreCard.html({ need: "installed", lang: prefs.lang, why: {
+    en: "Optional: with Core, theme, language and other settings stay the same in every Meridian app.",
+    hr: "Po želji: uz Core tema, jezik i ostale postavke ostaju iste u svim Meridian appovima." } });
+}
+function settingsView() {
+  const ver = Phone ? Phone.version() : "";
+  return win(t("setTitle"),
+    '<div class="stack">' + coreCardHtml() + '<article class="plate">' +
+      '<div class="setrow"><div class="k">' + esc(t("theme")) + '</div>' + seg("theme", THEMES.map(function (k) { return [k, t("th_" + k)]; })) + '</div>' +
+      '<div class="setrow"><div class="k">' + esc(t("accent")) + '</div>' + seg("accent", Object.keys(ACCENTS).map(function (k) { return [k, k.charAt(0).toUpperCase() + k.slice(1)]; })) + '</div>' +
+      '<div class="setrow"><div class="k">' + esc(t("language")) + '</div>' + seg("lang", LANGS) + '</div>' +
+      '<div class="setrow"><div class="k">' + esc(t("motion")) + '</div>' + seg("motion", [["system", t("mo_system")], ["full", t("mo_full")], ["reduce", t("mo_reduce")]]) + '</div>' +
+      '<div class="setrow"><div class="k">' + esc(t("haptics")) + '</div>' + seg("haptics", [["true", t("on")], ["false", t("off")]]) + '</div>' +
+      '<div class="setrow"><div class="k">' + esc(t("notices")) + '</div>' + seg("notices", [["true", t("on")], ["false", t("off")]]) + '</div>' +
+      '<p class="muted">' + esc(t("sharedNote")) + '</p>' +
+    '</article><article class="plate"><p class="sec">' + esc(t("about")) + '</p><p class="muted">' + esc(t("privacy")) + '</p><div>' + kv(t("version"), ver) + kv("License", "MIT") + '</div></article></div>');
+}
+
+const VIEWS = { home: homeView, read: readView, library: libraryView, tools: toolsView, settings: settingsView };
+function render() {
+  const keep = state.view === "read" ? readInputs() : null;
+  document.getElementById("main").innerHTML = VIEWS[state.view]();
+  if (window.MeridianCoreCard) MeridianCoreCard.wire(document.getElementById("main"), prefs.lang, render);
+  document.querySelectorAll("[data-mark]").forEach(function (el) { el.innerHTML = meridianMark(); });
+  document.querySelectorAll("nav button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-view") === state.view); });
+  document.querySelectorAll("[data-t]").forEach(function (el) { el.textContent = t(el.getAttribute("data-t")); });
+  if (keep) restoreInputs(keep);
+  paintStatus();
+}
+function go(view) {
+  state.view = view;
+  if (view !== "library") state.openItem = null;
+  render();
+  if (view === "library") loadLibrary();
+  if (view === "home") refreshHealth();
+}
+function readInputs() {
+  const g = function (id) { const el = document.getElementById(id); return el ? el.value : null; };
+  return { url: g("url"), text: g("text"), q: g("q"), lang: g("lang") };
+}
+function restoreInputs(v) { ["url", "text", "q", "lang"].forEach(function (k) { const el = document.getElementById(k); if (el && v[k] != null) el.value = v[k]; }); }
+
+/* ---------- actions ---------- */
+async function runAnalyze() {
+  if (state.running) return;
+  const v = readInputs();
+  const body = { mode: state.mode };
+  if (state.pdf) { body.pdf_base64 = state.pdf.b64; body.filename = state.pdf.name; }
+  else if (v.text && v.text.trim().length >= 20) body.text = v.text.trim();
+  else if (v.url && /^https?:\/\//i.test(v.url.trim())) body.url = v.url.trim();
+  else { toast(t("e_noInput")); return; }
+  if (v.url && /^https?:\/\//i.test(v.url.trim())) body.url = v.url.trim();
+  if (v.q) body.q = v.q.trim();
+  if (v.lang) body.lang = v.lang.trim();
+  state.running = true;
+  state.output = "";
+  state.lastInput = body;
+  const runId = ++state.runId;
+  render();
+  const r = await api("POST", "/analyze", body, function (text) {
+    if (runId !== state.runId) return;
+    state.output = text;
+    const out = document.getElementById("out");
+    if (out) out.textContent = text;
+  });
+  if (runId !== state.runId) return;
+  state.running = false;
+  if (r.status !== 200) state.output = errText(r);
+  render();
+}
+async function saveResult() {
+  if (!state.output || !state.lastInput) return;
+  const b = state.lastInput;
+  const r = await api("POST", "/library", { url: b.url || "", title: b.filename || b.url || "", mode: b.mode, content: b.text || "", summary: state.output });
+  toast(r.status === 200 ? t("savedLib") : errText(r));
+}
+let libTimer = null;
+async function loadLibrary() {
+  const r = await api("GET", "/library?q=" + encodeURIComponent(state.libQuery));
+  if (r.status !== 200) { if (state.view === "library") toast(errText(r)); return; }
+  const j = json(r);
+  state.library = (j && j.items) || [];
+  if (state.view === "library" && !state.openItem) {
+    const had = document.activeElement && document.activeElement.id === "libq";
+    render();
+    if (had) { const q = document.getElementById("libq"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  }
+}
+async function deleteItem() {
+  const it = state.openItem;
+  if (!it) return;
+  const r = await api("DELETE", "/library/" + Number(it.id));
+  if (r.status === 200) { toast(t("deleted")); state.openItem = null; loadLibrary(); render(); } else toast(errText(r));
+}
+
+/* ---------- bridge callbacks ---------- */
+window.ncShared = function (text, subject) {
+  state.pdf = null;
+  state.view = "read";
+  render();
+  const m = String(text).match(/https?:\/\/\S+/);
+  if (m) document.getElementById("url").value = m[0];
+  if (!m || String(text).trim().length > m[0].length + 40) document.getElementById("text").value = text;
+};
+window.ncPdf = function (name, b64, err) {
+  if (err) { toast(err === "too-big" ? t("e_pdfBig") : t("e_pdfRead")); return; }
+  state.pdf = { name: name, b64: b64 };
+  state.view = "read";
+  render();
+};
+window.ncTermux = function (job, result) {
+  const map = { sent: "t_sent", denied: "t_denied", "no-termux": "t_no", blocked: "t_blocked", ok: "t_token", missing: "t_tokenMissing" };
+  toast(t(map[result] || "t_sent"));
+  if (job === "token") { state.hasToken = !!(Phone && Phone.hasToken()); render(); }
+  if (job === "start" && result === "sent") { setTimeout(refreshHealth, 6000); setTimeout(refreshHealth, 20000); }
+  if (job === "stop" && result === "sent") setTimeout(refreshHealth, 2500);
+};
+window.ncBack = function () {
+  if (state.openItem) { state.openItem = null; render(); return true; }
+  if (state.view !== "home") { go("home"); return true; }
+  return false;
+};
+
+/* ---------- events ---------- */
+document.addEventListener("click", function (ev) {
+  const el = ev.target.closest("button");
+  if (!el || el.disabled) return;
+  tap();
+  const id = el.id;
+  if (el.hasAttribute("data-view")) return go(el.getAttribute("data-view"));
+  if (el.hasAttribute("data-go")) return go(el.getAttribute("data-go"));
+  if (el.hasAttribute("data-mode")) { state.mode = el.getAttribute("data-mode"); return render(); }
+  if (el.hasAttribute("data-pref")) {
+    const k = el.getAttribute("data-pref");
+    let v = el.getAttribute("data-val");
+    if (v === "true" || v === "false") v = v === "true";
+    prefs[k] = v; savePrefs(); applySkin();
+    if (FAMILY_SYNC_KEYS.indexOf(k) >= 0) familyPush();
+    return render();
+  }
+  if (el.hasAttribute("data-fam-pkg")) { if (Phone) Phone.openApp(el.getAttribute("data-fam-pkg")); return; }
+  if (el.hasAttribute("data-item")) { state.openItem = state.library[Number(el.getAttribute("data-item"))] || null; return render(); }
+  switch (id) {
+    case "startbtn": if (Phone) Phone.termux(state.health ? "stop" : "start"); break;
+    case "run": runAnalyze(); break;
+    case "pickpdf": if (Phone) Phone.pickPdf(); break;
+    case "clearpdf": state.pdf = null; render(); break;
+    case "copy": if (state.output && Phone) { Phone.copy(state.output); toast(t("copied")); } break;
+    case "share": if (state.output && Phone) Phone.share(state.output); break;
+    case "save": saveResult(); break;
+    case "libback": state.openItem = null; render(); break;
+    case "libcopy": if (Phone && state.openItem) { Phone.copy(state.openItem.summary || state.openItem.content || ""); toast(t("copied")); } break;
+    case "libdel": deleteItem(); break;
+    case "termuxset": if (Phone) Phone.termuxSettings(); break;
+    case "gettoken": if (Phone) Phone.termux("token"); break;
+    case "saveconn": {
+      const srv = document.getElementById("srv").value;
+      const tok = document.getElementById("tok").value;
+      if (!Phone.setServer(srv)) { toast(t("badServer")); break; }
+      if (tok && !Phone.setToken(tok)) { toast(t("badToken")); break; }
+      toast(t("saved"));
+      refreshHealth();
+      break;
+    }
+  }
+});
+document.addEventListener("input", function (ev) {
+  if (ev.target.id !== "libq") return;
+  state.libQuery = ev.target.value;
+  clearTimeout(libTimer);
+  libTimer = setTimeout(loadLibrary, 250);
+});
+
+/* Family settings sync: shared keys follow the newest change in any Meridian app; accent stays per app. */
+const FAMILY_SYNC_KEYS = ["theme", "lang", "motion", "haptics", "notices", "refresh"];
+function familyPush() {
+  if (!window.MeridianFamily) return;
+  const o = {};
+  FAMILY_SYNC_KEYS.forEach(function (k) { if (prefs[k] !== undefined) o[k] = prefs[k]; });
+  try { MeridianFamily.put(JSON.stringify(o)); } catch (e) {}
+}
+window.mFamilyPrefsPull = function () {
+  if (!window.MeridianFamily) return;
+  let s = null;
+  try { s = JSON.parse(MeridianFamily.get() || "null"); } catch (e) { s = null; }
+  if (!s) return;
+  let changed = false;
+  FAMILY_SYNC_KEYS.forEach(function (k) {
+    if (s[k] === undefined || prefs[k] === undefined || String(prefs[k]) === String(s[k])) return;
+    if (k === "lang" && !LANGS.some(function (l) { return l[0] === s[k]; })) return;
+    if (k === "theme" && THEMES.indexOf(s[k]) < 0) return;
+    prefs[k] = s[k];
+    changed = true;
+  });
+  if (changed) { savePrefs(); applySkin(); render(); }
+};
+applySkin();
+render();
+refreshHealth();
+mFamilyPrefsPull();
+setInterval(function () { if (!state.running) refreshHealth(); }, 15000);
+if (Phone) Phone.ready();
+</script>
+</body>
+</html>

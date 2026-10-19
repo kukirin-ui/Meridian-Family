@@ -1,0 +1,253 @@
+package app.meridian.core.bridge
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import app.meridian.core.state.CoreState
+import app.meridian.core.state.ElevatedAction
+import app.meridian.core.state.Language
+import app.meridian.core.state.LinkMachine
+import app.meridian.core.state.LinkSnapshot
+import app.meridian.core.state.LogEntry
+import app.meridian.core.state.Model
+import app.meridian.core.state.Pairing
+import app.meridian.core.state.TextSizeLevel
+import app.meridian.core.state.ThemeMode
+import com.meridian.core.bridge.ActivityLogStore
+import com.meridian.core.bridge.ModelDownloader
+import com.meridian.core.elevation.Elevation
+import com.meridian.core.model.ModelLibrary
+import com.meridian.core.settings.FamilyPrefs
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Bridges Abc's Compose UI ([CoreState]) to the elevation engine, family prefs
+ * provider, model library and persisted activity log.
+ */
+object CoreRuntime {
+    @Volatile private var app: Context? = null
+    private lateinit var prefs: FamilyPrefs
+    private lateinit var models: ModelLibrary
+    private lateinit var logStore: ActivityLogStore
+    private lateinit var downloader: ModelDownloader
+    private val main = Handler(Looper.getMainLooper())
+
+    /** Hugging Face URL for the recommended small instruct model (user must confirm). */
+    const val RECOMMENDED_URL =
+        "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+    const val RECOMMENDED_FILE = "qwen2.5-1.5b-instruct-q4_k_m.gguf"
+
+    @JvmStatic
+    fun init(context: Context) {
+        val c = context.applicationContext
+        app = c
+        prefs = FamilyPrefs(c)
+        models = ModelLibrary(c)
+        logStore = ActivityLogStore(c)
+        downloader = ModelDownloader(c, models)
+        HfController.init(c)
+
+        loadPrefsIntoState()
+        reloadModels()
+        reloadLog()
+        refreshConnectedApps()
+        wirePairing()
+        wireElevationListener()
+        FamilyCenter.init(c)
+        Elevation.get(c).setCommandHook { caller, _, _ ->
+            appendLog(caller, ElevatedAction.GRANT_ACCESS)
+        }
+        val elev = Elevation.get(c)
+        publish(LinkMachine.initial(elev.paired()))
+        if (elev.paired()) {
+            publish(LinkMachine.onProbeStarted(CoreState.link))
+            elev.probe()
+        }
+    }
+
+    /** Resume refresh. Probes only when a paired phone is not already connecting or live. */
+    fun onForeground() {
+        refreshConnectedApps()
+        reloadModels()
+        FamilyCenter.refreshInstalled()
+        val phase = CoreState.link.phase
+        val idle = phase == LinkSnapshot.Phase.DISCONNECTED || phase == LinkSnapshot.Phase.ERROR
+        if (CoreState.link.everPaired && idle) {
+            publish(LinkMachine.onProbeStarted(CoreState.link))
+            Elevation.get(requireNotNull(app)).probe()
+        }
+    }
+
+    fun applyStart(): LinkMachine.Action {
+        val decision = LinkMachine.onStart(CoreState.link)
+        publish(decision.snapshot)
+        if (decision.action == LinkMachine.Action.RECONNECT) {
+            Elevation.get(requireNotNull(app)).reconnect()
+        }
+        return decision.action
+    }
+
+    fun library(): ModelLibrary = models
+    fun downloader(): ModelDownloader = downloader
+    fun prefs(): FamilyPrefs = prefs
+
+    fun persistSettings() {
+        val o = JSONObject()
+            .put("theme", if (CoreState.theme == ThemeMode.DARK) "dark" else "light")
+            .put("lang", CoreState.language.tag)
+            .put("motion", CoreState.reduceMotion)
+            .put("haptics", CoreState.haptics)
+            .put("notices", true)
+            .put("refresh", "auto")
+            .put("textSize", CoreState.textSize.name)
+            .put("highContrast", CoreState.highContrast)
+        prefs.put(o.toString(), System.currentTimeMillis())
+    }
+
+    fun reloadModels() {
+        val list = models.list().map {
+            Model(it.id, it.name, it.size, it.quant, emptyList())
+        }
+        main.post {
+            CoreState.models.clear()
+            CoreState.models.addAll(list)
+        }
+    }
+
+    fun appendLog(appName: String, action: ElevatedAction) {
+        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val entry = LogEntry(time, appName, action)
+        main.post {
+            CoreState.log.add(entry)
+            persistLog()
+        }
+    }
+
+    fun clearLog() {
+        logStore.clear()
+        main.post { CoreState.log.clear() }
+    }
+
+    fun persistLog() {
+        val entries = CoreState.log.map {
+            ActivityLogStore.Entry(it.time, it.app, it.action.name)
+        }
+        logStore.save(entries)
+    }
+
+    fun startCore() {
+        applyStart()
+    }
+
+    fun stopCore() {
+        publish(LinkMachine.onDisconnect(CoreState.link))
+        Elevation.get(requireNotNull(app)).disconnect()
+    }
+
+    fun openWirelessDebugging() {
+        val ctx = app ?: return
+        try {
+            ctx.startActivity(
+                Intent("android.settings.APPLICATION_DEVELOPMENT_SETTINGS")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (_: Exception) {
+            ctx.startActivity(
+                Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+
+    fun refreshConnectedApps() {
+        val ctx = app ?: return
+        val family = listOf(
+            "com.meridian.shell.gaming" to "Meridian Gaming",
+            "com.meridian.parallel" to "Parallel",
+            "com.meridian.parallel.private" to "Parallel Private",
+            "com.meridian.chat" to "Meridian Chat",
+            "com.meridian.chat.private" to "Meridian Chat Private",
+            "com.meridian.nullcloud" to "NullCloud"
+        )
+        val pm = ctx.packageManager
+        val found = family.mapNotNull { (pkg, label) ->
+            try {
+                pm.getPackageInfo(pkg, 0)
+                label
+            } catch (_: PackageManager.NameNotFoundException) {
+                null
+            }
+        }
+        main.post {
+            CoreState.connectedApps.clear()
+            CoreState.connectedApps.addAll(found)
+        }
+    }
+
+    private fun loadPrefsIntoState() {
+        try {
+            val o = JSONObject(prefs.json())
+            CoreState.theme = if (o.optString("theme") == "light") ThemeMode.LIGHT else ThemeMode.DARK
+            CoreState.language = if (o.optString("lang") == "hr") Language.HR else Language.EN
+            CoreState.reduceMotion = o.optBoolean("motion", false)
+            CoreState.haptics = o.optBoolean("haptics", true)
+            CoreState.highContrast = o.optBoolean("highContrast", false)
+            CoreState.textSize = try {
+                TextSizeLevel.valueOf(o.optString("textSize", "DEFAULT"))
+            } catch (_: Exception) {
+                TextSizeLevel.DEFAULT
+            }
+        } catch (_: Exception) { }
+    }
+
+    private fun reloadLog() {
+        val entries = logStore.load().map {
+            val action = try {
+                ElevatedAction.valueOf(it.action)
+            } catch (_: Exception) {
+                ElevatedAction.GRANT_ACCESS
+            }
+            LogEntry(it.time, it.app, action)
+        }
+        CoreState.log.clear()
+        CoreState.log.addAll(entries)
+    }
+
+    private fun publish(snap: LinkSnapshot) {
+        CoreState.link = snap
+        CoreState.running = snap.phase == LinkSnapshot.Phase.CONNECTED
+    }
+
+    private fun wirePairing() {
+        Pairing.tryPair = label@{ code, done ->
+            val ctx = app
+            if (ctx == null) {
+                main.post { done(false) }
+                return@label
+            }
+            publish(LinkMachine.onPairStarted(CoreState.link))
+            val elev = Elevation.get(ctx)
+            elev.pair(code, Elevation.PairCallback { ok, _ ->
+                main.post { done(ok) }
+            })
+        }
+    }
+
+    private fun wireElevationListener() {
+        val ctx = app ?: return
+        Elevation.get(ctx).setListener { state, detail ->
+            main.post {
+                publish(LinkMachine.onElevation(CoreState.link, state, detail, Elevation.get(ctx).endpoint()))
+            }
+        }
+    }
+
+    fun contentUri(uriString: String): Uri = Uri.parse(uriString)
+}

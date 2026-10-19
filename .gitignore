@@ -1,0 +1,10 @@
+# Extracted sale copies. Signed APKs published for download live in site/apk.
+/apps/
+/family/
+
+# Nested checkout and machine files inside the elevation tree.
+/src/meridian-elevation/.git/
+/src/meridian-elevation/**/.cxx/
+/src/meridian-elevation/local.properties
+/src/meridian-elevation/**/build/
+/src/meridian-elevation/.gradle/

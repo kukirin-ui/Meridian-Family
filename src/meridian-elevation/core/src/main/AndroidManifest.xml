@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <!-- Family settings sync (also defined by sibling apps; signature match). -->
+    <permission
+        android:name="com.meridian.permission.FAMILY_PREFS"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.meridian.permission.FAMILY_PREFS" />
+
+    <!-- Core-only APIs (models + elevation binder). -->
+    <permission
+        android:name="com.meridian.permission.CORE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.meridian.permission.CORE" />
+
+    <permission
+        android:name="com.meridian.permission.ELEVATION"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.meridian.permission.ELEVATION" />
+
+    <queries>
+        <package android:name="com.meridian.shell.gaming" />
+        <package android:name="com.meridian.parallel" />
+        <package android:name="com.meridian.parallel.private" />
+        <package android:name="com.meridian.chat" />
+        <package android:name="com.meridian.chat.private" />
+        <package android:name="com.meridian.nullcloud" />
+    </queries>
+
+    <application
+        android:name="com.meridian.core.bridge.CoreApp"
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:icon="@drawable/ic_launcher"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <activity
+            android:name="app.meridian.core.MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Family apps open the pairing step here. Only apps signed with the family key
+             (holding FAMILY_PREFS) can start it. -->
+        <activity-alias
+            android:name="app.meridian.core.OpenPairing"
+            android:targetActivity="app.meridian.core.MainActivity"
+            android:exported="true"
+            android:permission="com.meridian.permission.FAMILY_PREFS">
+            <intent-filter>
+                <action android:name="com.meridian.core.ACTION_OPEN_PAIRING" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
+        <service
+            android:name="com.meridian.core.elevation.ElevationService"
+            android:exported="true"
+            android:permission="com.meridian.permission.ELEVATION">
+            <intent-filter>
+                <action android:name="com.meridian.core.elevation.BIND" />
+            </intent-filter>
+        </service>
+
+        <!-- Shared settings: FAMILY_PREFS so install order with siblings never breaks access. -->
+        <provider
+            android:name="com.meridian.core.settings.FamilyPrefsProvider"
+            android:authorities="com.meridian.core.familyprefs"
+            android:exported="true"
+            android:readPermission="com.meridian.permission.FAMILY_PREFS"
+            android:writePermission="com.meridian.permission.FAMILY_PREFS" />
+
+        <!-- Shared GGUF library: CORE permission (siblings already request it). -->
+        <receiver
+            android:name="app.meridian.core.install.InstallStatusReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="app.meridian.core.INSTALL_STATUS" />
+            </intent-filter>
+        </receiver>
+
+        <provider
+            android:name="com.meridian.core.model.ModelProvider"
+            android:authorities="com.meridian.core.models"
+            android:exported="true"
+            android:grantUriPermissions="false"
+            android:readPermission="com.meridian.permission.CORE"
+            android:writePermission="com.meridian.permission.CORE" />
+    </application>
+</manifest>

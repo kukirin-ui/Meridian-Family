@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Meridian preview</title>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #141416;
+    --text: #E4E2DC;
+    --muted: #9A9A96;
+    --line: #2C2C30;
+    --accent: #E4E2DC;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
+  body { min-height: 100vh; }
+  .screen { padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 16px; }
+  .head { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+  .head h1 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: 0; flex: 1; }
+  .textbtn { background: none; border: 0; color: var(--accent); font: inherit; font-size: 14px; font-weight: 500; padding: 8px 4px; cursor: pointer; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .card h2 { margin: 0; font-size: 16px; font-weight: 500; }
+  .label { margin: 6px 0 0; font-size: 14px; font-weight: 500; color: var(--muted); }
+  .body { margin: 4px 0 0; color: var(--muted); font-size: 16px; }
+  .hint { margin: 4px 0 12px; color: var(--muted); font-size: 14px; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; }
+  .kv span { color: var(--muted); }
+  .kv b { font-weight: 500; text-align: right; }
+  .btn {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 52px; margin-top: 12px; border-radius: 12px;
+    font: inherit; font-weight: 500; cursor: pointer;
+  }
+  .btn.primary { background: var(--accent); color: #000; border: 0; }
+  .btn.outline { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .linkish { display: block; width: 100%; margin-top: 4px; background: none; border: 0; color: var(--accent); font: inherit; font-weight: 500; height: 40px; cursor: pointer; }
+  .bar { height: 4px; border-radius: 99px; background: #2C2C30; overflow: hidden; margin-top: 12px; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+  .row .meta { flex: 1; min-width: 0; }
+  .row b { display: block; font-weight: 500; }
+  .row .sub { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .veil { position: fixed; inset: 0; background: rgba(0,0,0,.62); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .dialog { width: 100%; max-width: 340px; background: #1C1C1E; color: var(--text); border-radius: 28px; padding: 24px; }
+  .dialog h2 { margin: 0 0 12px; font-size: 22px; font-weight: 500; }
+  .dialog p { margin: 0 0 8px; }
+  .dialog .muted { color: var(--muted); font-size: 14px; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .par { --accent: #3B9EFF; }
+  .par header { display: flex; align-items: center; gap: 8px; min-height: 64px; border-bottom: 1px solid rgba(255,255,255,.16); margin: -16px -16px 0; padding: 0 12px; }
+  .par header strong { font-weight: 650; letter-spacing: .02em; }
+  .par header span { display: block; color: #8A8A8A; font-size: 12px; font-weight: 400; }
+  .sec { color: var(--accent); font-size: 13px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; margin: 18px 0 8px; }
+  .tilegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tile { background: transparent; border: 1px solid rgba(59,158,255,.45); color: var(--text); border-radius: 16px; min-height: 72px; font: inherit; text-align: left; padding: 12px; }
+  .tile em { display: block; font-style: normal; color: #8A8A8A; font-size: 13px; margin-top: 4px; }
+  button.ghost, button.famupdate {
+    width: 100%; margin-top: 12px; min-height: 44px; padding: 0 14px;
+    background: transparent; color: #3B9EFF; border: 1px solid rgba(59,158,255,.55);
+    border-radius: 14px; font: inherit;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="/family-ui/family-install.js"></script>
+<script>
+(function () {
+  var shot = new URLSearchParams(location.search).get("shot") || "connected";
+  var logo = '<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 33 V7 L20 22 L33 7 V33" fill="none" stroke="#E4E2DC" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function head() {
+    return '<div class="head">' + logo + '<h1>Meridian Core</h1><button class="textbtn" type="button">Check for updates</button></div>';
+  }
+  function models() {
+    return '<section class="card"><div class="kv"><span>Models</span><b>0 · 0 B</b></div><div class="kv"><span>Apps</span><b>—</b></div></section>';
+  }
+  function familyStatic(mode) {
+    var rows = [
+      { name: "Meridian Gaming", color: "#FF5A1F", sub: mode === "progress" ? "Downloading 62%" : "Not installed", act: mode === "progress" ? "Downloading" : "Download", bar: mode === "progress" },
+      { name: "Parallel", color: "#3B9EFF", sub: "Not installed", act: "Download" },
+      { name: "Meridian Chat", color: "#8B6CFF", sub: mode === "open" ? "Installed — tap to open" : "Not installed", act: mode === "open" ? "Open" : "Download" },
+      { name: "NullCloud", color: "#22D3A6", sub: "Not installed", act: "Download" }
+    ];
+    var html = '<section class="card"><h2>Meridian family</h2><p class="hint">Download, install, then open. Each file is checked with SHA-256 before the system installer opens.</p>';
+    rows.forEach(function (r) {
+      html += '<div class="row"><div class="meta"><b style="color:' + r.color + '">' + r.name + '</b><span class="sub">' + r.sub + '</span>';
+      if (r.bar) html += '<div class="bar"><i style="width:62%"></i></div>';
+      html += '</div><button class="textbtn" type="button">' + r.act + '</button></div>';
+    });
+    return html + '</section>';
+  }
+  function connected() {
+    return '<div class="screen">' + head() +
+      '<section class="card"><h2>ADB Active</h2><p class="label">Connected</p><p class="body">192.168.1.42:42157</p><button class="btn outline" type="button">Disconnect</button></section>' +
+      models() + familyStatic("open") + '</div>';
+  }
+  function reconnect() {
+    return '<div class="screen">' + head() +
+      '<section class="card"><h2>Disconnected</h2><p class="body">Wireless debugging is not connected. Turn it on, then tap Reconnect. Pairing is still saved.</p><button class="btn primary" type="button">Reconnect</button><button class="linkish" type="button">Pair again</button></section>' +
+      models() + familyStatic() + '</div>';
+  }
+  function downloading() {
+    return '<div class="screen">' + head() +
+      '<section class="card"><h2>ADB Active</h2><p class="label">Connected</p><p class="body">192.168.1.42:42157</p><button class="btn outline" type="button">Disconnect</button></section>' +
+      familyStatic("progress") + '</div>';
+  }
+  function update() {
+    return connected() +
+      '<div class="veil"><div class="dialog" role="dialog"><h2>Update</h2><p>1.4.0</p><p>Already-connected Wireless debugging is recognized. Meridian family downloads with SHA-256 checks, then the system installer.</p><p class="muted">Size 12.0 MB · SHA-256 32cf65c2b83513a6…</p><div class="actions"><button class="textbtn" type="button">Close</button><button class="textbtn" type="button">Update</button></div></div></div>';
+  }
+  function parallel() {
+    window.render = function () {
+      document.getElementById("root").innerHTML =
+        '<div class="screen par"><header><div><strong>Parallel</strong><span>Home</span></div></header>' +
+        '<p class="sec">Do</p><div class="tilegrid"><button class="tile" type="button">Build<em>Build</em></button><button class="tile" type="button">Plan<em>Plan</em></button></div>' +
+        window.MeridianFamilyUi.plate("com.meridian.parallel") + '</div>';
+    };
+    window.prefs = { lang: "en", haptics: false };
+    window.MeridianPhone = {
+      appInstalled: function (pkg) { return pkg === "com.meridian.chat"; },
+      haptic: function () {},
+      openApp: function () {}
+    };
+    window.render();
+    if (shot === "parallel-progress") {
+      window.meridianInstallProgress("com.meridian.shell.gaming", "downloading", 0.62, "");
+    }
+  }
+
+  if (shot === "reconnect") document.getElementById("root").innerHTML = reconnect();
+  else if (shot === "download") document.getElementById("root").innerHTML = downloading();
+  else if (shot === "update") document.getElementById("root").innerHTML = update();
+  else if (shot === "parallel" || shot === "parallel-progress") parallel();
+  else document.getElementById("root").innerHTML = connected();
+})();
+</script>
+</body>
+</html>

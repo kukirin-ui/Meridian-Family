@@ -1,0 +1,376 @@
+// SPDX-License-Identifier: Apache-2.0
+package com.meridian.core.elevation;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.annotation.MainThread;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
+
+import com.meridian.core.elevation.net.HelperClient;
+import com.meridian.core.elevation.pair.AdbConnectionManager;
+import com.meridian.core.elevation.pair.PairingSession;
+import com.meridian.core.elevation.server.HelperStarter;
+import com.meridian.core.elevation.store.AdbKeyStore;
+import com.meridian.core.elevation.util.CommandLog;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * Public façade of the elevation engine. Family apps bind to
+ * {@link ElevationService}; Core's own UI talks to this class directly.
+ *
+ * <p>States: {@link #STATE_UNSUPPORTED}, {@link #STATE_IDLE},
+ * {@link #STATE_PAIRED}, {@link #STATE_CONNECTED}, {@link #STATE_RUNNING}.
+ *
+ * <p><b>Honest limitation:</b> after every reboot Android turns Wireless
+ * debugging off. We cannot silently re-enable it. The user must open
+ * Developer options → Wireless debugging once, then tap Reconnect in Core
+ * (pairing is usually still trusted on the same Wi-Fi on Android 11+).
+ */
+public final class Elevation {
+    public static final int STATE_UNSUPPORTED = -2;
+    public static final int STATE_IDLE = -1;
+    public static final int STATE_PAIRED = 0;
+    public static final int STATE_CONNECTED = 1;
+    public static final int STATE_RUNNING = 2;
+
+    public interface Listener {
+        @MainThread void onStateChanged(int state, @Nullable String detail);
+    }
+
+    /** Called on a background thread when {@link #pair(String, PairCallback)} finishes. */
+    public interface PairCallback {
+        void onResult(boolean ok, @Nullable String detail);
+    }
+
+    /** Fired after every privileged command (any thread). */
+    public interface CommandHook {
+        void onCommand(@NonNull String callerPkg, @NonNull String op, int exit);
+    }
+
+    private static volatile Elevation INSTANCE;
+
+    public static Elevation get(@NonNull Context context) {
+        if (INSTANCE == null) {
+            synchronized (Elevation.class) {
+                if (INSTANCE == null) INSTANCE = new Elevation(context.getApplicationContext());
+            }
+        }
+        return INSTANCE;
+    }
+
+    private final Context app;
+    private final AdbKeyStore keyStore;
+    private final CommandLog log;
+    private final SharedPreferences prefs;
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    @Nullable private AdbConnectionManager manager;
+    @Nullable private HelperClient helper;
+    @Nullable private PairingSession pairingSession;
+    @Nullable private Listener listener;
+    @Nullable private CommandHook commandHook;
+    private volatile int state = STATE_IDLE;
+    @Nullable private volatile String endpoint;
+    private final AtomicBoolean connecting = new AtomicBoolean(false);
+    private final Runnable watchTick = new Runnable() {
+        @Override public void run() {
+            if (state != STATE_CONNECTED && state != STATE_RUNNING) return;
+            io.execute(() -> {
+                boolean live;
+                try {
+                    live = manager != null && manager.isConnected();
+                } catch (Exception e) {
+                    live = false;
+                }
+                if (!live) {
+                    closeHelper();
+                    int next = prefs.getBoolean("paired", false) ? STATE_PAIRED : STATE_IDLE;
+                    setState(next, "connection dropped");
+                } else if (state == STATE_CONNECTED || state == STATE_RUNNING) {
+                    main.postDelayed(watchTick, 4_000L);
+                }
+            });
+        }
+    };
+
+    private Elevation(Context app) {
+        this.app = app;
+        this.keyStore = new AdbKeyStore(app);
+        this.log = new CommandLog(app);
+        this.prefs = app.getSharedPreferences("elevation", Context.MODE_PRIVATE);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            state = STATE_UNSUPPORTED;
+        } else if (prefs.getBoolean("paired", false)) {
+            state = STATE_PAIRED;
+        }
+    }
+
+    public int state() { return state; }
+
+    public boolean paired() { return prefs.getBoolean("paired", false); }
+
+    /** Last known {@code host:port}, including one saved from a previous connection. */
+    @Nullable
+    public String endpoint() {
+        if (endpoint != null && !endpoint.isEmpty()) return endpoint;
+        return prefs.getString("endpoint", null);
+    }
+
+    public void setListener(@Nullable Listener listener) { this.listener = listener; }
+
+    public void setCommandHook(@Nullable CommandHook hook) { this.commandHook = hook; }
+
+    @NonNull public CommandLog commandLog() { return log; }
+
+    @NonNull public AdbKeyStore keyStore() { return keyStore; }
+
+    /** Start mDNS discovery + SPAKE2 pairing with the six-digit code. */
+    @RequiresApi(Build.VERSION_CODES.R)
+    public void pair(@NonNull String code) {
+        pair(code, null);
+    }
+
+    /**
+     * Pair with a 6-digit wireless-debugging code. {@code cb} (if non-null) is invoked
+     * on a background thread — safe to block a worker waiting on it; do not call from UI.
+     */
+    @RequiresApi(Build.VERSION_CODES.R)
+    public void pair(@NonNull String code, @Nullable PairCallback cb) {
+        if (state == STATE_UNSUPPORTED) {
+            notifyState(STATE_UNSUPPORTED, "needs Android 11+");
+            if (cb != null) cb.onResult(false, "needs Android 11+");
+            return;
+        }
+        io.execute(() -> {
+            try {
+                ensureManager();
+                PairingSession session = new PairingSession(app, manager);
+                pairingSession = session;
+                session.pairWithCode(code, 30_000L, new PairingSession.Callback() {
+                    @Override public void onDiscovered(@NonNull String host, int port) {
+                        notifyState(state, "found " + host + ":" + port);
+                    }
+                    @Override public void onPaired() {
+                        prefs.edit().putBoolean("paired", true)
+                                .putLong("pairedAt", System.currentTimeMillis()).apply();
+                        setState(STATE_PAIRED, "paired");
+                        if (cb != null) cb.onResult(true, "paired");
+                        connectAndStart();
+                    }
+                    @Override public void onFailed(@NonNull String reason) {
+                        notifyState(state, reason);
+                        if (cb != null) cb.onResult(false, reason);
+                    }
+                });
+            } catch (Exception e) {
+                String msg = String.valueOf(e.getMessage());
+                notifyState(state, msg);
+                if (cb != null) cb.onResult(false, msg);
+            }
+        });
+    }
+
+    /**
+     * Reconnect after reboot (or after Wireless debugging was toggled). No re-pair if trusted.
+     * Uses a 20s discovery window because the user asked for it.
+     */
+    public void reconnect() {
+        if (state == STATE_UNSUPPORTED) {
+            notifyState(STATE_UNSUPPORTED, "needs Android 11+");
+            return;
+        }
+        if (state == STATE_CONNECTED || state == STATE_RUNNING) {
+            notifyState(state, endpoint());
+            return;
+        }
+        connectAndStart(20_000L);
+    }
+
+    /**
+     * Quiet check used on launch and resume. Short timeout so an already-paired
+     * phone is recognised quickly, and a miss does not sit on "Reconnecting" for long.
+     */
+    public void probe() {
+        if (state == STATE_CONNECTED || state == STATE_RUNNING) {
+            notifyState(state, endpoint());
+            return;
+        }
+        if (state == STATE_UNSUPPORTED) {
+            notifyState(STATE_UNSUPPORTED, "needs Android 11+");
+            return;
+        }
+        if (!paired()) {
+            notifyState(STATE_IDLE, null);
+            return;
+        }
+        connectAndStart(5_000L);
+    }
+
+    public void disconnect() {
+        main.removeCallbacks(watchTick);
+        connecting.set(false);
+        io.execute(() -> {
+            closeHelper();
+            if (manager != null) {
+                try { manager.disconnect(); } catch (Exception ignored) {}
+            }
+            setState(prefs.getBoolean("paired", false) ? STATE_PAIRED : STATE_IDLE, "disconnected");
+        });
+    }
+
+    /** Forget the ADB identity. User must pair again. */
+    public void forget() {
+        main.removeCallbacks(watchTick);
+        connecting.set(false);
+        io.execute(() -> {
+            closeHelper();
+            if (manager != null) {
+                try { manager.close(); } catch (Exception ignored) {}
+                manager = null;
+            }
+            try { keyStore.forget(); } catch (Exception ignored) {}
+            endpoint = null;
+            prefs.edit().putBoolean("paired", false).remove("pairedAt").remove("endpoint").apply();
+            setState(STATE_IDLE, "forgotten");
+        });
+    }
+
+    // ---- privileged ops (called from ElevationService; already on binder threads) ----
+
+    @NonNull
+    public ElevationResult runCommand(@NonNull String caller, @NonNull String cmd) {
+        return invoke(caller, "run", cmd, () -> requireHelper().runCommand(cmd));
+    }
+
+    @NonNull
+    public ElevationResult forceStop(@NonNull String caller, @NonNull String pkg) {
+        return invoke(caller, "forceStop", pkg, () -> requireHelper().forceStop(pkg));
+    }
+
+    @NonNull
+    public ElevationResult dumpsys(@NonNull String caller, @NonNull String service, @Nullable String[] args) {
+        String detail = service + (args == null ? "" : " " + String.join(" ", args));
+        return invoke(caller, "dumpsys", detail, () -> requireHelper().dumpsys(service, args));
+    }
+
+    @NonNull
+    public ElevationResult setGameMode(@NonNull String caller, @NonNull String pkg, @NonNull String mode) {
+        return invoke(caller, "setGameMode", mode + " " + pkg, () -> requireHelper().setGameMode(pkg, mode));
+    }
+
+    @NonNull
+    public ElevationResult settingsPut(@NonNull String caller, @NonNull String ns, @NonNull String key, @NonNull String val) {
+        return invoke(caller, "settingsPut", ns + " " + key, () -> requireHelper().settingsPut(ns, key, val));
+    }
+
+    // ---- internals ----
+
+    private void connectAndStart() {
+        connectAndStart(20_000L);
+    }
+
+    private void connectAndStart(long timeoutMs) {
+        if (state == STATE_CONNECTED || state == STATE_RUNNING) {
+            notifyState(state, endpoint());
+            return;
+        }
+        if (!connecting.compareAndSet(false, true)) return;
+        io.execute(() -> {
+            try {
+                ensureManager();
+                notifyState(state, "connecting…");
+                boolean ok = manager.autoConnect(app, timeoutMs);
+                if (!ok) throw new IllegalStateException("ADB connect returned false");
+                rememberEndpoint();
+                setState(STATE_CONNECTED, "adb connected");
+                HelperStarter.Started started = new HelperStarter(app, manager).start();
+                closeHelper();
+                helper = new HelperClient(started.socketName, started.token);
+                ElevationResult ping = helper.call("ping", null);
+                if (!ping.isOk()) throw new IllegalStateException("helper ping failed: " + ping.stderr);
+                setState(STATE_RUNNING, "helper running (shell)");
+            } catch (Exception e) {
+                closeHelper();
+                int fallback = prefs.getBoolean("paired", false) ? STATE_PAIRED : STATE_IDLE;
+                setState(fallback, "reconnect failed: " + e.getMessage()
+                        + " — turn Wireless debugging ON, then tap Reconnect");
+            } finally {
+                connecting.set(false);
+            }
+        });
+    }
+
+    private void rememberEndpoint() {
+        if (manager == null || manager.getPort() <= 0) return;
+        endpoint = manager.getHostAddress() + ":" + manager.getPort();
+        prefs.edit().putString("endpoint", endpoint).apply();
+    }
+
+    private void ensureManager() throws Exception {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            throw new UnsupportedOperationException("Android 11+ required");
+        }
+        if (manager == null) {
+            manager = new AdbConnectionManager(app, keyStore);
+        }
+    }
+
+    @NonNull
+    private synchronized HelperClient requireHelper() throws IllegalStateException {
+        if (helper == null) throw new IllegalStateException("helper not running");
+        return helper;
+    }
+
+    private synchronized void closeHelper() {
+        if (helper != null) {
+            try { helper.close(); } catch (Exception ignored) {}
+            helper = null;
+        }
+    }
+
+    private interface Op { ElevationResult run() throws Exception; }
+
+    private ElevationResult invoke(String caller, String op, String detail, Op action) {
+        long t0 = System.currentTimeMillis();
+        try {
+            ElevationResult r = action.run();
+            log.append(caller, op, detail, r.exitCode, System.currentTimeMillis() - t0);
+            CommandHook hook = commandHook;
+            if (hook != null) hook.onCommand(caller, op, r.exitCode);
+            return r;
+        } catch (Exception e) {
+            log.append(caller, op, detail, -1, System.currentTimeMillis() - t0);
+            CommandHook hook = commandHook;
+            if (hook != null) hook.onCommand(caller, op, -1);
+            return new ElevationResult(-1, "", String.valueOf(e.getMessage()));
+        }
+    }
+
+    private void setState(int s, @Nullable String detail) {
+        state = s;
+        if (s == STATE_CONNECTED || s == STATE_RUNNING) {
+            main.post(() -> {
+                main.removeCallbacks(watchTick);
+                main.postDelayed(watchTick, 4_000L);
+            });
+        } else {
+            main.removeCallbacks(watchTick);
+        }
+        notifyState(s, detail);
+    }
+
+    private void notifyState(int s, @Nullable String detail) {
+        Listener l = listener;
+        if (l != null) main.post(() -> l.onStateChanged(s, detail));
+    }
+}

@@ -1,0 +1,65 @@
+{
+  "catalogVersion": 1,
+  "apps": [
+    {
+      "id": "core",
+      "package": "com.meridian.core",
+      "name": "Meridian Core",
+      "accent": "#C5CAD3",
+      "versionName": "1.3.0",
+      "versionCode": 4,
+      "size": 12545963,
+      "sha256": "32cf65c2b83513a6e83484dcb60c8ce95455dd307320c616183e23c538667ada",
+      "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianCore.apk",
+      "changelog": "Wireless debugging elevation, shared models and shared settings."
+    },
+    {
+      "id": "gaming",
+      "package": "com.meridian.shell.gaming",
+      "name": "Meridian Gaming",
+      "accent": "#FF5A1F",
+      "versionName": "1.4.0",
+      "versionCode": 8,
+      "size": 1062576,
+      "sha256": "0a58f110086a962e6adf8e3cf19ec07f2884a20860d0ec81906f5987d0c9cd6d",
+      "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianGaming.apk",
+      "changelog": "Phone monitoring, tuning and the Meridian family row."
+    },
+    {
+      "id": "parallel",
+      "package": "com.meridian.parallel",
+      "name": "Parallel",
+      "accent": "#3B9EFF",
+      "versionName": "1.1.6",
+      "versionCode": 8,
+      "size": 612825,
+      "sha256": "edb0fcbfa1025fe28393e6025ff93a6e503b37f08a53ef90ccd7bfd230fb5a15",
+      "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/Parallel.apk",
+      "changelog": "Termux workstation. Shared family settings. Core install card when Core is missing."
+    },
+    {
+      "id": "chat",
+      "package": "com.meridian.chat",
+      "name": "Meridian Chat",
+      "accent": "#8B6CFF",
+      "versionName": "1.5.0",
+      "versionCode": 7,
+      "size": 5402063,
+      "sha256": "ad1ce19273154e2ca24e73765d93412cf300acf6a138e8dabcdd1cbfa4479d29",
+      "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianChat.apk",
+      "changelog": "Local and online chat. Models can be shared through Core."
+    },
+    {
+      "id": "nullcloud",
+      "package": "com.meridian.nullcloud",
+      "name": "NullCloud",
+      "accent": "#22D3A6",
+      "versionName": "1.0.4",
+      "versionCode": 5,
+      "size": 50034,
+      "sha256": "8eb29b53511ddba7ff89e475f9f3cbb02ff675ce589659397e7696423ca110bb",
+      "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/NullCloud.apk",
+      "changelog": "On-device reading. Summaries stay on this phone."
+    }
+  ]
+}

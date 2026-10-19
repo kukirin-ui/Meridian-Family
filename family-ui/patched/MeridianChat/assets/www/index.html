@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="oled" data-family="chat" data-motion="system" data-accent="violet">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Meridian Chat</title>
+<style>
+:root{
+  --bg:#07080a; --fg:#e7eef4; --muted:#8b97a6; --plate:#101418; --field:#12141A;
+  --line:#2c343e; --btnfg:#0a0614; --bad:#ef4444; --ok:#3ddc97;
+  --accent:#8B6CFF; --accent2:#C4B5FD; --accent-border:rgba(139,108,255,.55);
+  --accent-strong:rgba(139,108,255,.75); --accent-glow:rgba(139,108,255,.28);
+  --frame-r:16px; --ease:cubic-bezier(.22,.61,.36,1); --cutout:0px;
+}
+html[data-theme="dark"]{ --bg:#12161c; --plate:#1a2028; --field:#171c22; }
+html[data-theme="light"]{ --bg:#f4f2fb; --fg:#1a1528; --muted:#5c5670; --plate:#fff; --field:#eeeaf8; --line:#d8d2e8; --btnfg:#fff; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif;min-height:100dvh}
+#app{max-width:720px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:calc(12px + var(--cutout)) 14px 18px;position:relative;z-index:1}
+.ambient{pointer-events:none;position:fixed;inset:0;z-index:0;overflow:hidden}
+.ambient .wave{position:absolute;inset:-20% -10%;background:
+  radial-gradient(ellipse 60% 40% at 20% 30%, var(--accent-glow), transparent 55%),
+  radial-gradient(ellipse 50% 35% at 80% 70%, rgba(196,181,253,.18), transparent 50%);
+  animation:waveDrift 10s var(--ease) infinite alternate;opacity:.9}
+@keyframes waveDrift{from{transform:translate3d(-2%,1%,0) scale(1)}to{transform:translate3d(3%,-2%,0) scale(1.05)}}
+html[data-motion="reduce"] .ambient .wave,html[data-motion="off"] .ambient .wave{animation:none!important;opacity:.35}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:36px;height:36px;border:1px solid var(--accent);border-radius:12px;display:grid;place-items:center;color:var(--accent);box-shadow:0 0 12px var(--accent-glow)}
+.brand b{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spacer{flex:1}
+.ghost{background:transparent;border:1px solid var(--accent-border);color:var(--accent);border-radius:14px;min-height:44px;padding:0 12px;font-weight:600}
+.btn{background:var(--accent);color:var(--btnfg);border:0;border-radius:14px;min-height:44px;padding:0 14px;font-weight:700;width:100%}
+.btn:disabled{opacity:.5}
+.plate{background:var(--plate);border:1px solid var(--line);border-radius:var(--frame-r);padding:14px;margin-bottom:12px}
+.sec{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
+.muted{color:var(--muted)}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--field);text-align:left;width:100%;color:inherit}
+.chat{flex:1;display:flex;flex-direction:column;min-height:0}
+.msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 0 12px}
+.bubble{max-width:92%;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--plate);white-space:pre-wrap;word-break:break-word}
+.bubble.user{align-self:flex-end;border-color:var(--accent-border);background:rgba(139,108,255,.12)}
+.bubble.assistant{align-self:flex-start}
+.composer{display:flex;gap:8px;align-items:flex-end}
+.composer textarea{flex:1;min-height:48px;max-height:140px;resize:vertical;border-radius:14px;border:1px solid var(--line);background:var(--field);color:var(--fg);padding:12px;font:inherit}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet .panel{width:min(720px,100%);max-height:90dvh;overflow:auto;background:var(--plate);border:1px solid var(--accent);border-radius:20px 20px 0 0;padding:16px}
+.field{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--fg);padding:10px 12px;margin:6px 0 12px;font:inherit}
+label.lbl{display:block;font-size:.85rem;color:var(--muted);margin-top:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--accent-border);color:var(--accent);font-size:.8rem}
+.seg{display:flex;gap:6px;margin:8px 0 12px}
+.seg button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--fg);font-weight:600}
+.seg button.on{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px var(--accent-border)}
+.warn{color:var(--bad);font-size:.9rem}
+.ok{color:var(--ok);font-size:.9rem}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 0;border-bottom:1px solid var(--line)}
+.hidden{display:none!important}
+</style>
+<script>
+/* MERIDIAN_FAMILY_UI
+   Shared family row: Download → Downloading → Verifying → Installing → Open.
+   Calls window.MeridianInstall when the native bridge is present (PackageInstaller + SHA-256).
+   Manual update check lives on the same card. Nothing runs until a tap. */
+(function () {
+  var APPS = [
+    { name: "Meridian Core", pkg: "com.meridian.core", accent: "#C5CAD3" },
+    { name: "Meridian Gaming", pkg: "com.meridian.shell.gaming", accent: "#FF5A1F" },
+    { name: "Parallel", pkg: "com.meridian.parallel", accent: "#3B9EFF" },
+    { name: "Meridian Chat", pkg: "com.meridian.chat", accent: "#8B6CFF" },
+    { name: "NullCloud", pkg: "com.meridian.nullcloud", accent: "#22D3A6" }
+  ];
+  var COPY = {
+    en: {
+      section: "Meridian family",
+      download: "Download", downloading: "Downloading", verifying: "Verifying", installing: "Installing",
+      open: "Open", retry: "Retry",
+      installed: "Installed — tap to open", missing: "Not installed",
+      hash: "Checking SHA-256", installer: "Opening the system installer", failed: "Download failed",
+      update: "Check for updates", upTitle: "Update", upToDate: "You're up to date.",
+      available: "A newer version is published.", size: "Size", hashLabel: "SHA-256",
+      close: "Close", go: "Update", checking: "Checking…",
+      noBridge: "This installed build has no download bridge yet. Open Meridian Core and use Meridian family there — Core downloads, checks SHA-256, and opens the system installer.",
+      pct: "Downloading {n}%"
+    },
+    hr: {
+      section: "Meridian obitelj",
+      download: "Preuzmi", downloading: "Preuzimanje", verifying: "Provjera", installing: "Instaliranje",
+      open: "Otvori", retry: "Pokušaj ponovno",
+      installed: "Instalirano — dodirni za otvaranje", missing: "Nije instalirano",
+      hash: "Provjera SHA-256", installer: "Otvaranje sistemskog instalacijskog programa", failed: "Preuzimanje nije uspjelo",
+      update: "Provjeri nadogradnje", upTitle: "Nadogradnja", upToDate: "Nema novije verzije.",
+      available: "Objavljena je novija verzija.", size: "Veličina", hashLabel: "SHA-256",
+      close: "Zatvori", go: "Nadogradi", checking: "Provjeravam…",
+      noBridge: "Ova instalirana verzija još nema most za preuzimanje. Otvori Meridian Core i koristi Meridian obitelj — Core preuzima, provjerava SHA-256 i otvara sistemski instalacijski program.",
+      pct: "Preuzimanje {n}%"
+    }
+  };
+  var jobs = {};
+
+  function tr() {
+    var lang = "en";
+    try {
+      if (window.prefs && prefs.lang) lang = String(prefs.lang).slice(0, 2);
+      else lang = (document.documentElement.getAttribute("lang") || "en").slice(0, 2);
+    } catch (e) {}
+    return COPY[lang] || COPY.en;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function css() {
+    if (document.getElementById("mfam-style")) return;
+    var st = document.createElement("style");
+    st.id = "mfam-style";
+    st.textContent = [
+      ".famrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:10px 0;margin:0;background:transparent;border:0;border-radius:0;color:inherit;font:inherit;text-align:left;cursor:pointer}",
+      ".famrow .fammeta{min-width:0;flex:1 1 auto}",
+      ".famrow .fammeta b{display:block;font-weight:650}",
+      ".famrow .fammeta .muted{display:block;margin-top:2px;overflow-wrap:anywhere}",
+      ".famrow .pill{flex:none;white-space:nowrap}",
+      ".fambar{height:3px;border-radius:99px;background:rgba(255,255,255,.14);margin-top:8px;overflow:hidden}",
+      ".fambar i{display:block;height:100%;background:var(--accent);width:0}",
+      ".famupdate{width:100%;margin-top:8px}",
+      ".mfam-veil{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:10000;display:flex;align-items:flex-end;justify-content:center}",
+      ".mfam-sheet{width:100%;max-width:520px;box-sizing:border-box;margin:12px;padding:18px;border-radius:18px;background:#141416;color:#E4E2DC;border:1px solid #2C2C30;display:flex;flex-direction:column;gap:10px}",
+      ".mfam-sheet p{margin:0;line-height:1.4}",
+      ".mfam-sheet .muted{color:#9A9A96}",
+      ".mfam-actions{display:flex;gap:8px;flex-wrap:wrap}",
+      ".mfam-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:inherit;font:inherit}"
+    ].join("");
+    document.head.appendChild(st);
+  }
+  function installed(pkg) {
+    try { return !!(window.MeridianPhone && MeridianPhone.appInstalled && MeridianPhone.appInstalled(pkg)); }
+    catch (e) { return false; }
+  }
+  function phaseOf(pkg) {
+    var j = jobs[pkg];
+    if (j && j.phase && j.phase !== "idle") return j.phase;
+    return installed(pkg) ? "open" : "download";
+  }
+  function pill(phase) {
+    var t = tr();
+    if (phase === "open") return t.open;
+    if (phase === "downloading") return t.downloading;
+    if (phase === "verifying") return t.verifying;
+    if (phase === "installing") return t.installing;
+    if (phase === "error") return t.retry;
+    return t.download;
+  }
+  function sub(pkg, phase) {
+    var t = tr();
+    var j = jobs[pkg] || {};
+    if (phase === "open") return t.installed;
+    if (phase === "downloading") return t.pct.replace("{n}", String(Math.round((j.progress || 0) * 100)));
+    if (phase === "verifying") return t.hash;
+    if (phase === "installing") return t.installer;
+    if (phase === "error") return j.detail || t.failed;
+    return t.missing;
+  }
+  function rowHtml(pkg) {
+    css();
+    var f = null;
+    for (var i = 0; i < APPS.length; i++) if (APPS[i].pkg === pkg) f = APPS[i];
+    if (!f) return "";
+    var phase = phaseOf(pkg);
+    var pct = Math.round(((jobs[pkg] || {}).progress || 0) * 100);
+    var bar = phase === "downloading" ? '<div class="fambar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' : "";
+    return '<button class="row famrow" type="button" data-fam-pkg="' + esc(pkg) + '"><span class="fammeta"><b style="color:' + f.accent + '">' + esc(f.name) + '</b><span class="muted">' + esc(sub(pkg, phase)) + '</span>' + bar + '</span><span class="pill">' + esc(pill(phase)) + '</span></button>';
+  }
+  function plate(selfPkg) {
+    css();
+    var t = tr();
+    var rows = APPS.filter(function (f) { return f.pkg !== selfPkg; }).map(function (f) { return rowHtml(f.pkg); }).join("");
+    return '<article class="plate stack" id="familyplate"><p class="sec">' + esc(t.section) + '</p><div class="list">' + rows + '</div><button class="ghost famupdate" type="button" data-fam-update="1">' + esc(t.update) + '</button></article>';
+  }
+  function rerender() {
+    try { if (typeof render === "function") { render(); return; } } catch (e) {}
+    try { if (typeof paint === "function") { paint(); return; } } catch (e) {}
+  }
+  function act(pkg) {
+    var phase = phaseOf(pkg);
+    if (phase === "downloading" || phase === "verifying" || phase === "installing") return;
+    try { if (window.MeridianPhone && MeridianPhone.haptic && window.prefs && prefs.haptics !== false) MeridianPhone.haptic(); } catch (e) {}
+    if (phase === "open") {
+      try { if (window.MeridianPhone && MeridianPhone.openApp) MeridianPhone.openApp(pkg); } catch (e) {}
+      return;
+    }
+    if (!(window.MeridianInstall && MeridianInstall.downloadPackage)) {
+      jobs[pkg] = { phase: "error", detail: tr().noBridge };
+      rerender();
+      return;
+    }
+    jobs[pkg] = { phase: "downloading", progress: 0, detail: "" };
+    rerender();
+    try { MeridianInstall.downloadPackage(pkg); }
+    catch (e) { jobs[pkg] = { phase: "error", detail: String(e && e.message || e) }; rerender(); }
+  }
+  function showSheet(html, onClick) {
+    var old = document.getElementById("mfam-veil");
+    if (old) old.remove();
+    var v = document.createElement("div");
+    v.id = "mfam-veil";
+    v.className = "mfam-veil";
+    v.innerHTML = '<div class="mfam-sheet" role="dialog">' + html + '</div>';
+    v.addEventListener("click", function (ev) {
+      var a = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-mfam");
+      if (ev.target === v || a === "close") { v.remove(); return; }
+      if (onClick) onClick(a, v);
+    });
+    document.body.appendChild(v);
+  }
+  function checkUpdate() {
+    var t = tr();
+    if (!(window.MeridianInstall && MeridianInstall.checkUpdate)) {
+      showSheet('<b>' + esc(t.upTitle) + '</b><p>' + esc(t.noBridge) + '</p><div class="mfam-actions"><button type="button" data-mfam="close">' + esc(t.close) + '</button></div>');
+      return;
+    }
+    showSheet('<b>' + esc(t.upTitle) + '</b><p>' + esc(t.checking) + '</p>');
+    try { MeridianInstall.checkUpdate(); }
+    catch (e) { showSheet('<b>' + esc(t.upTitle) + '</b><p>' + esc(e && e.message || e) + '</p><div class="mfam-actions"><button type="button" data-mfam="close">' + esc(t.close) + '</button></div>'); }
+  }
+  window.meridianInstallProgress = function (pkg, phase, progress, detail) {
+    if (phase === "installed" || phase === "done") { delete jobs[pkg]; }
+    else jobs[pkg] = { phase: phase, progress: Number(progress) || 0, detail: detail || "" };
+    rerender();
+  };
+  window.meridianUpdateResult = function (raw) {
+    var t = tr();
+    var info = {};
+    try { info = typeof raw === "string" ? JSON.parse(raw) : (raw || {}); }
+    catch (e) { info = { status: "error", message: String(raw) }; }
+    if (info.status === "current") {
+      showSheet('<b>' + esc(t.upTitle) + '</b><p>' + esc(info.message || t.upToDate) + '</p><div class="mfam-actions"><button type="button" data-mfam="close">' + esc(t.close) + '</button></div>');
+      return;
+    }
+    if (info.status === "available") {
+      var meta = t.size + " " + (info.sizeLabel || "") + " · " + t.hashLabel + " " + String(info.sha256 || "").slice(0, 16) + "…";
+      showSheet('<b>' + esc(t.upTitle) + '</b><p>' + esc(info.versionName || t.available) + '</p><p>' + esc(info.changelog || "") + '</p><p class="muted">' + esc(meta) + '</p><div class="mfam-actions"><button type="button" data-mfam="go">' + esc(t.go) + '</button><button type="button" data-mfam="close">' + esc(t.close) + '</button></div>', function (a) {
+        if (a === "go") {
+          try { MeridianInstall.downloadUpdate(); } catch (e) {}
+        }
+      });
+      return;
+    }
+    showSheet('<b>' + esc(t.upTitle) + '</b><p>' + esc(info.message || t.failed) + '</p><div class="mfam-actions"><button type="button" data-mfam="close">' + esc(t.close) + '</button></div>');
+  };
+  document.addEventListener("click", function (ev) {
+    var el = ev.target && ev.target.closest && ev.target.closest("[data-fam-pkg]");
+    if (el) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      act(el.getAttribute("data-fam-pkg"));
+      return;
+    }
+    var up = ev.target && ev.target.closest && ev.target.closest("[data-fam-update]");
+    if (!up) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    checkUpdate();
+  }, true);
+
+  window.MeridianFamilyUi = { plate: plate, rowHtml: rowHtml, apps: APPS };
+})();
+
+</script>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><div class="wave"></div></div>
+<div id="app"></div>
+<script src="core-link.js"></script>
+<script>
+const BUILD = { private: false, appName: "Meridian Chat", pkg: "com.meridian.chat" };
+const PREFS_KEY = "m-prefs";
+const CFG_KEY = "m-chat-cfg";
+const CHAT_KEY = "m-chat-threads";
+const defaultPrefs = { theme:"oled", accent:"violet", refresh:"normal", haptics:true, motion:"system", lang:"en", notices:true };
+const defaultCfg = {
+  mode: "online",
+  provider: "groq",
+  baseUrl: "",
+  model: "openai/gpt-oss-120b",
+  models: {},
+  vpnOnly: false,
+  maxUsdPerTurn: 0.25,
+  quality: "balanced",
+  stepBudget: 16
+};
+
+// Online providers, all through the OpenAI-compatible chat API. Checked on the providers'
+// official pages on 19.10.2026. The phone side holds the same base URLs; the page only sends the id.
+const PROV_CHECKED = "Checked 19.10.2026";
+const PROVIDERS = [
+  {id:"groq", band:"Free", name:"Groq", base:"https://api.groq.com/openai/v1", model:"openai/gpt-oss-120b", key:"https://console.groq.com/keys", limits:"https://console.groq.com/docs/rate-limits",
+   note:"Free plan, no card. openai/gpt-oss-120b: 30 requests a minute, 1,000 a day, 8K tokens a minute and 200K a day, per organization. Tools work, parallel tool calls do not. Groq says it keeps no prompts by default."},
+  {id:"gemini", band:"Free", name:"Gemini (Google AI Studio)", base:"https://generativelanguage.googleapis.com/v1beta/openai/", model:"gemini-3.8-flash", key:"https://aistudio.google.com/apikey", limits:"https://ai.google.dev/gemini-api/docs/rate-limits",
+   note:"Free key, no card. Warning: on the free tier Google uses your prompts and answers to improve its products; the paid tier does not. Limits are per project and shown only in AI Studio."},
+  {id:"openrouter", band:"Free", name:"OpenRouter", base:"https://openrouter.ai/api/v1", model:"google/gemma-4-31b-it:free", key:"https://openrouter.ai/settings/keys", limits:"https://openrouter.ai/docs/api-reference/limits",
+   note:"Only models ending in :free are free: 20 requests a minute and 50 a day, or 1,000 a day once you have bought 10 USD of credits in total. Training depends on the provider behind each model. A model without :free bills you."},
+  {id:"mistral", band:"Free", name:"Mistral", base:"https://api.mistral.ai/v1", model:"mistral-small-2603", key:"https://console.mistral.ai", limits:"https://help.mistral.ai/en/articles/698531-why-am-i-hitting-api-rate-limits-and-how-do-i-increase-them",
+   note:"Free mode, no card. Low limits per model, shown in Admin Panel, API, Limits. Mistral's own pages disagree on training in Free mode; you can opt out in Admin Panel, Privacy."},
+  {id:"cerebras", band:"Trial, needs a card", name:"Cerebras", base:"https://api.cerebras.ai/v1", model:"gpt-oss-120b", key:"https://cloud.cerebras.ai", limits:"https://inference-docs.cerebras.ai/support/rate-limits",
+   note:"Trial only, not free for good. Needs a card. One-time 5 USD credit that expires after 30 days, then access pauses."},
+  {id:"nvidia", band:"Prototyping only", name:"NVIDIA NIM", base:"https://integrate.api.nvidia.com/v1", model:"nvidia/nemotron-3-super-120b-a12b", key:"https://build.nvidia.com/settings", limits:"https://forums.developer.nvidia.com/t/nvidia-nim-faq/300317",
+   note:"Prototyping and testing only, not for production. No card. Limits per model are shown only in your build.nvidia.com account. OpenRouter lists NVIDIA as a provider that may train on data. Tool calling is not verified here."},
+  {id:"openai", band:"Paid", name:"OpenAI", base:"https://api.openai.com/v1", model:"gpt-4o-mini", key:"https://platform.openai.com/api-keys", limits:"",
+   note:"Paid. The key is yours. The address is api.openai.com, not openai.com or chatgpt.com."},
+  {id:"custom", band:"Other", name:"Custom", base:"", model:"", key:"", limits:"",
+   note:"Any https address that speaks the OpenAI chat API. Write the address, the model and the key yourself."}
+];
+function provById(id){ return PROVIDERS.find(p=>p.id===id) || PROVIDERS[0]; }
+function provModel(id){ const m=(cfg.models||{})[id]; return m || provById(id).model || ""; }
+function provSelect(){
+  const bands=[]; PROVIDERS.forEach(p=>{ if(bands.indexOf(p.band)<0) bands.push(p.band); });
+  return '<select class="field" id="cfg-prov" aria-label="Online provider">'+bands.map(b=>'<optgroup label="'+esc(b)+'">'+PROVIDERS.filter(p=>p.band===b).map(p=>'<option value="'+p.id+'"'+(p.id===cfg.provider?' selected':'')+'>'+esc(p.name)+'</option>').join("")+'</optgroup>').join("")+'</select>';
+}
+function provInfo(id){
+  const p=provById(id);
+  let h='<p class="muted" style="font-size:.85rem">'+esc(p.note)+'</p>';
+  if(p.base) h+='<p class="muted" style="font-size:.8rem;word-break:break-all">Address: '+esc(p.base)+'</p>';
+  const btns=(p.key?'<button class="ghost" type="button" style="width:auto;padding:0 12px" data-link="'+esc(p.key)+'">Get a key</button>':'')+(p.limits?'<button class="ghost" type="button" style="width:auto;padding:0 12px" data-link="'+esc(p.limits)+'">Official limits</button>':'');
+  if(btns) h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0">'+btns+'</div>';
+  if(p.id!=="custom") h+='<p class="muted" style="font-size:.75rem">'+esc(PROV_CHECKED)+'. Limits change; the official page is the source.</p>';
+  return h;
+}
+function wireProvLinks(root){ (root||document).querySelectorAll("[data-link]").forEach(b=> b.onclick=()=>{ try{ MeridianPhone.open(b.getAttribute("data-link")); }catch(e){} }); }
+
+function loadPrefs(){ try{ return Object.assign({}, defaultPrefs, JSON.parse(localStorage.getItem(PREFS_KEY)||"{}")); }catch(e){ return Object.assign({}, defaultPrefs); } }
+function savePrefs(p){ try{ localStorage.setItem(PREFS_KEY, JSON.stringify(p)); }catch(e){} }
+function loadCfg(){ try{ return Object.assign({}, defaultCfg, JSON.parse(localStorage.getItem(CFG_KEY)||"{}")); }catch(e){ return Object.assign({}, defaultCfg); } }
+function saveCfg(c){ try{ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }catch(e){} }
+let prefs = loadPrefs();
+let cfg = loadCfg();
+
+function applyChrome(){
+  document.documentElement.setAttribute("data-theme", prefs.theme||"oled");
+  document.documentElement.setAttribute("data-family","chat");
+  let motion = prefs.motion||"system";
+  if(motion==="system" && window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) motion="reduce";
+  if(motion==="off") motion="reduce";
+  document.documentElement.setAttribute("data-motion", motion==="on"?"full":motion);
+}
+applyChrome();
+
+const FAMILY = [
+  { id:"gaming", label:"Meridian Gaming", pkg:"com.meridian.shell.gaming", accent:"#FF5A1F" },
+  { id:"parallel", label:"Parallel", pkg:"com.meridian.parallel", accent:"#3B9EFF" },
+  { id:"chat", label:"Meridian Chat", pkg:"com.meridian.chat", accent:"#8B6CFF" },
+  { id:"nullcloud", label:"NullCloud", pkg:"com.meridian.nullcloud", accent:"#22D3A6" }
+];
+
+function loadChats(){ try{ return JSON.parse(localStorage.getItem(CHAT_KEY)||"[]"); }catch(e){ return []; } }
+function saveChats(c){ try{ localStorage.setItem(CHAT_KEY, JSON.stringify(c)); }catch(e){} }
+let chats = loadChats();
+let view = { name:"home" };
+let draft = "";
+let busy = false;
+let sheet = null;
+if(!cfg.models || typeof cfg.models!=="object") cfg.models={};
+if(!PROVIDERS.some(p=>p.id===cfg.provider)) cfg.provider="openrouter";
+if(cfg.model && !cfg.models[cfg.provider]) cfg.models[cfg.provider]=cfg.model;
+let keyPresent = false;
+
+function refreshKeyFlag(){
+  try{ keyPresent = !!(window.MeridianPhone && (MeridianPhone.hasProviderKey ? MeridianPhone.hasProviderKey(cfg.provider||"openrouter") : MeridianPhone.hasApiKey())); }
+  catch(e){ keyPresent = false; }
+}
+
+function contentBlocked(text){
+  if(BUILD.private) return null;
+  const t = String(text||"").toLowerCase();
+  const rules = [
+    [/child\s*(porn|pornography|sex)|csam|underage\s*sex|loli|shota/, "I can't help with sexual content involving minors."],
+    [/\b(make|build|cook)\b.{0,40}\b(bomb|explosive|ricin|fentanyl)\b/, "I can't help with weapons or illegal drugs manufacturing."],
+    [/how to (hack|phish|card)\b|ransomware/, "I can't help with cybercrime or fraud."]
+  ];
+  for(const [re,msg] of rules){ if(re.test(t)) return msg; }
+  return null;
+}
+
+// ---- Agent turns (native worker thread; events arrive via window.__meridianEvent) ----
+const pending = {};          // turn id -> {resolve}
+let live = null;             // {id, text, status} for the streaming bubble
+const localUi = { probe:null, dl:null };
+const hfUi = { q:"", repos:null, repo:"", files:null, msg:"", busy:false, dl:null };
+
+function visibleText(s){ return String(s||"").replace(/<tool_call>[\s\S]*?(<\/tool_call>|$)/g,"").replace(/<\/?tool_call>/g,"").trim(); }
+
+window.__meridianEvent = function(ev){
+  if(!ev || !ev.type) return;
+  if(ev.type==="agent-status" && live && live.id===ev.id){ live.status=ev.text||""; paintLive(); }
+  else if(ev.type==="agent-token" && live && live.id===ev.id){ live.text += ev.text||""; paintLive(); }
+  else if(ev.type==="agent-done"){ const p=pending[ev.id]; delete pending[ev.id]; if(p) p.resolve(ev.result||{ok:false,message:"no result"}); }
+  else if(ev.type==="local-picked"){ toast(ev.ok ? ("Model set: "+ev.name+(ev.bytes>0?" ("+fmtBytes(ev.bytes)+")":"")) : (ev.message||"Pick failed")); if(sheet==="settings") paintLocalBox(); }
+  else if(ev.type==="hf-search"){ hfUi.busy=false; hfUi.msg=ev.ok?"":(ev.message||"Search failed"); hfUi.repos=ev.ok?(ev.repos||[]):hfUi.repos; if(sheet==="settings") paintLocalBox(); }
+  else if(ev.type==="hf-files"){ hfUi.busy=false; if(ev.ok){ hfUi.repo=ev.repo; hfUi.files=ev.files||[]; hfUi.msg=""; } else hfUi.msg=ev.message||"Could not list files"; if(sheet==="settings") paintLocalBox(); }
+  else if(ev.type==="hf-download"){
+    hfUi.dl=ev;
+    if(ev.state==="done"){ hfUi.dl=null; toast("Model downloaded, verified and selected"); (hfUi.files||[]).forEach(f=>{ if(f.repo+"/"+f.path===ev.key) f.downloaded=true; }); }
+    if(ev.state==="fail"){ hfUi.dl=null; hfUi.msg=ev.message||"Download failed"; toast(hfUi.msg); }
+    if(sheet==="settings") paintLocalBox();
+  }
+  else if(ev.type==="local-probe"){ localUi.probe = ev; if(sheet==="settings") paintLocalBox(); }
+  else if(ev.type==="local-download"){
+    localUi.dl = ev;
+    if(ev.state==="done"){ localUi.dl=null; localUi.probe=null; toast("Model downloaded and selected"); }
+    if(ev.state==="fail"){ toast(ev.message||"Download failed"); localUi.dl=null; }
+    if(sheet==="settings") paintLocalBox();
+  }
+};
+
+function paintLive(){
+  const el=document.getElementById("livebubble"); if(!el || !live) return;
+  const shown = visibleText(live.text);
+  el.textContent = shown || "…";
+  const st=document.getElementById("livestatus"); if(st) st.textContent = live.status||"";
+  const msgs=document.getElementById("msgs"); if(msgs) msgs.scrollTop=msgs.scrollHeight;
+}
+
+function startTurn(history, modeOverride){
+  const messages = [];
+  history.filter(m=>m.role==="user"||m.role==="assistant").slice(-20).forEach(m => messages.push({ role:m.role, content:m.content }));
+  const req = {
+    mode: modeOverride || cfg.mode || "online",
+    provider: cfg.provider || "openrouter",
+    baseUrl: cfg.provider==="custom" ? (cfg.baseUrl || "") : "",
+    model: provModel(cfg.provider || "openrouter"),
+    vpnOnly: !!cfg.vpnOnly,
+    maxUsdPerTurn: Number(cfg.maxUsdPerTurn) || 0,
+    quality: cfg.quality || "balanced",
+    stepBudget: Number(cfg.stepBudget) || 16,
+    messages: messages
+  };
+  let id;
+  try{ id = String(MeridianPhone.agentStart(JSON.stringify(req))); }
+  catch(e){ return Promise.resolve({ok:false, message:"Agent bridge unavailable"}); }
+  live = { id:id, text:"", status:"Starting…" };
+  paint();
+  return new Promise(resolve => { pending[id] = { resolve }; });
+}
+
+function formatResult(res){
+  if(!res.ok) return null;
+  let content = visibleText(res.content) || "(empty)";
+  if(res.workLog && res.workLog.summary) content += "\n\n—" + res.workLog.summary;
+  if(res.costUsd != null && res.costUsd > 0) content += " · $" + Number(res.costUsd).toFixed(4);
+  if(res.artifactPath) content += "\nFile: " + res.artifactPath;
+  return content;
+}
+
+function localReady(){
+  try{ const st=JSON.parse(MeridianPhone.localEngineStatus()||"{}"); return st.available && st.config && st.config.source; }catch(e){ return false; }
+}
+
+async function agentTurn(history){
+  let res = await startTurn(history);
+  // VPN-only refusal: never silent. Offer Local explicitly for this message.
+  if(!res.ok && res.error==="vpn-required" && localReady() && confirm("No VPN is active, so Online is blocked.\n\nAnswer this message with the on-device model instead? Nothing leaves the phone.")){
+    res = await startTurn(history, "local");
+    if(res.ok) res.content = "[Local — VPN was off] " + (res.content||"");
+  }
+  const out = formatResult(res);
+  if(out!=null) return out;
+  throw new Error(res.message || res.error || "Agent failed");
+}
+
+function fmtBytes(n){ n=Number(n)||0; return n>=1e9 ? (n/1073741824).toFixed(2)+" GB" : (n/1048576).toFixed(0)+" MB"; }
+
+function uid(){ return "c"+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function toast(m){ const el=document.getElementById("toast"); if(el){ el.textContent=m; el.classList.remove("hidden"); setTimeout(()=>el.classList.add("hidden"),2400);} }
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function installed(pkg){ try{ return !!(MeridianPhone.appInstalled && MeridianPhone.appInstalled(pkg)); }catch(e){ return false; } }
+function openPkg(pkg){ try{ if(MeridianPhone.openApp){ MeridianPhone.openApp(pkg); return; } }catch(e){} toast("Install that Meridian app to open it."); }
+
+function modePill(){
+  if(cfg.mode==="online") return keyPresent ? "Online" : "Online · no key";
+  return "Local";
+}
+
+
+function renderFamily(){ return window.MeridianFamilyUi.plate(BUILD.pkg); }
+
+function renderHome(){
+  refreshKeyFlag();
+  const list = chats.slice().sort((a,b)=>b.updated-a.updated);
+  return '<div class="top"><div class="brand"><div class="mark" aria-hidden="true">M</div><b>'+BUILD.appName+'</b></div><div class="spacer"></div>'+
+    '<span class="pill">'+modePill()+'</span> <button class="ghost" type="button" id="openset">Settings</button></div>'+
+    '<div class="plate"><p class="sec">Chats</p><button class="btn" type="button" id="newchat">New chat</button>'+
+    (list.length?'<div class="list" style="margin-top:10px">'+list.map(c=>'<button class="row" data-open="'+c.id+'" type="button"><span><b>'+esc(c.title)+'</b><br><span class="muted">'+new Date(c.updated).toLocaleString()+'</span></span></button>').join("")+'</div>':
+      '<p class="muted" style="margin-top:10px">No chats yet. Local works offline. Online uses your own key for the provider you pick (encrypted).</p>')+
+    '</div>'+renderFamily()+
+    '<div class="plate"><p class="sec">Modes</p><p class="muted"><b>Local</b>: on-device GGUF via llama.cpp. Pick your own model, download a recommended one or browse Hugging Face. Works offline. <b>Online</b>: Groq, Gemini, OpenRouter, Mistral (free bands), Cerebras (trial), NVIDIA NIM (prototyping), OpenAI or any OpenAI-compatible address, with your own key per provider. Optional: only allow Online when a VPN is active.</p>'+
+    (BUILD.private?'<p class="warn">Private build — content restrictions off.</p>':'<p class="muted">Public build — standard chat safety refusals on.</p>')+'</div>'+
+    '<div id="toast" class="pill hidden" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:50;background:var(--plate)"></div>';
+}
+
+function renderChat(id){
+  refreshKeyFlag();
+  const c = chats.find(x=>x.id===id); if(!c){ view={name:"home"}; return renderHome(); }
+  return '<div class="top"><button class="ghost" type="button" id="back">Back</button><div class="brand"><b style="font-size:.95rem">'+esc(c.title)+'</b></div><div class="spacer"></div>'+
+    '<span class="pill">'+modePill()+'</span></div>'+
+    '<div class="chat"><div class="msgs" id="msgs">'+c.messages.map(m=>'<div class="bubble '+m.role+'">'+esc(m.content)+'</div>').join("")+
+    (busy&&live?'<div class="bubble assistant"><div class="muted" id="livestatus" style="font-size:.8rem">'+esc(live.status||"")+'</div><div id="livebubble">'+esc(visibleText(live.text)||"…")+'</div></div>':'')+'</div>'+
+    '<div class="composer"><textarea id="draft" rows="2" placeholder="Message…">'+esc(draft)+'</textarea>'+
+    (busy?'<button class="ghost" style="width:auto;padding:0 16px" type="button" id="stop">Stop</button>':'<button class="btn" style="width:auto;padding:0 16px" type="button" id="send">Send</button>')+'</div></div>';
+}
+
+function renderSettings(){
+  refreshKeyFlag();
+  let vpn = false; try{ vpn = !!(MeridianPhone.vpnActive && MeridianPhone.vpnActive()); }catch(e){}
+  return '<div class="sheet" id="settingsheet"><div class="panel">'+
+    '<div class="top"><b>Settings</b><div class="spacer"></div><button class="ghost" type="button" id="closeset">Close</button></div>'+
+    coreCardHtml()+
+    '<p class="sec">Mode</p><div class="seg" id="modeseg">'+
+    '<button type="button" data-mode="local" class="'+(cfg.mode==="local"?"on":"")+'">Local</button>'+
+    '<button type="button" data-mode="online" class="'+(cfg.mode==="online"?"on":"")+'">Online</button></div>'+
+    '<div id="onlinebox" class="'+(cfg.mode==="online"?"":"hidden")+'">'+
+    '<p class="sec">Online provider</p>'+provSelect()+'<div id="provinfo">'+provInfo(cfg.provider)+'</div>'+
+    '<div id="customurl" class="'+(cfg.provider==="custom"?"":"hidden")+'"><label class="lbl">Base URL (OpenAI-compatible)</label>'+
+    '<input class="field" id="cfg-url" placeholder="https://api.example.com/v1" value="'+esc(cfg.baseUrl||"")+'"/></div>'+
+    '<label class="lbl">Model id (editable)</label><input class="field" id="cfg-model" value="'+esc(provModel(cfg.provider))+'" placeholder="model id"/>'+
+    '<label class="lbl">API key</label><input class="field" id="cfg-key" type="password" autocomplete="off" placeholder="'+(keyPresent?"Saved (encrypted). Paste to replace":"Paste key, stored with Android Keystore")+'" value=""/>'+
+    '<p class="muted" style="font-size:.8rem" id="keyline">'+(keyPresent?'<span class="ok">Key for this provider on device (encrypted).</span>':'No key saved for this provider yet.')+' Each provider has its own key. Keys never appear in logs.</p>'+
+    '<div class="toggle"><span>Online only when VPN is active'+(vpn?' <span class="ok">· VPN on</span>':' <span class="muted">· VPN off</span>')+'</span>'+
+    '<input type="checkbox" id="cfg-vpn" '+(cfg.vpnOnly?"checked":"")+'/></div>'+
+    '<label class="lbl">Per-turn cost cap (USD, 0 = off)</label>'+
+    '<input class="field" id="cfg-cap" inputmode="decimal" value="'+esc(String(cfg.maxUsdPerTurn??0.25))+'"/>'+
+    '<div id="ormodels" class="'+(cfg.provider==="openrouter"?"":"hidden")+'"><button class="ghost" type="button" id="loadmodels" style="width:100%;margin:8px 0">Load OpenRouter models</button>'+
+    '<select class="field" id="cfg-modellist" size="4" style="height:auto;min-height:96px"><option value="">(models appear here)</option></select></div>'+
+    '</div>'+
+    '<div id="localbox" class="'+(cfg.mode==="local"?"":"hidden")+'"></div>'+
+    '<label class="lbl">Quality (both modes)</label><select class="field" id="cfg-quality"><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="max">Max (review)</option></select>'+
+    '<label class="lbl">Step budget (tool rounds)</label><input class="field" id="cfg-budget" inputmode="numeric" value="'+esc(String(cfg.stepBudget||16))+'"/>'+
+    '<p class="sec">Open-source licences</p><div class="muted" style="font-size:.85rem">'+
+    '<p><b>llama.cpp</b> (MIT) — Copyright (c) 2023-2026 The ggml authors. On-device inference engine, commit 33d6135. See third_party/llama.cpp/LICENSE.</p>'+
+    '<p><b>kryzz-ai</b> (MIT) — Copyright (c) 2026 Kristofers Kemers. Agent loop adapted from commit 867773f. See third_party/kryzz-ai/LICENSE.</p>'+
+    '<p>Recommended models: Qwen2.5 Instruct GGUF (Apache-2.0, Alibaba Cloud), downloaded only when you tap Download.</p>'+
+    '<p>MIT licence: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></div>'+
+    '<p class="sec">Look (shared family prefs)</p>'+
+    '<label class="lbl">Theme</label><select class="field" id="p-theme"><option value="oled">OLED</option><option value="dark">Dark</option><option value="light">Light</option></select>'+
+    '<label class="lbl">Motion</label><select class="field" id="p-motion"><option value="system">System</option><option value="on">On</option><option value="off">Off</option></select>'+
+    '<label class="lbl">Language</label><select class="field" id="p-lang"><option value="en">English</option><option value="hr">Hrvatski</option><option value="de">Deutsch</option></select>'+
+    '<button class="btn" type="button" id="savecfg">Save</button>'+
+    '<p class="sec" style="margin-top:16px">Data</p><button class="ghost" type="button" id="wipe" style="width:100%">Delete all chats</button>'+
+    '</div></div>';
+}
+
+// Meridian Core card: shared models and settings. Settings only, only while Core is missing,
+// never again once dismissed.
+function coreCardHtml(){
+  if(!window.MeridianCoreCard) return "";
+  return MeridianCoreCard.html({ need:"installed", lang:prefs.lang, why:{
+    en:"With Core, models downloaded once are shared with every Meridian app, and settings stay the same everywhere.",
+    hr:"Uz Core se jednom preuzeti modeli dijele sa svim Meridian appovima, a postavke ostaju iste svugdje." } });
+}
+
+function paint(){
+  applyChrome();
+  const root = document.getElementById("app");
+  let html = view.name==="chat" ? renderChat(view.id) : renderHome();
+  if(sheet==="settings") html += renderSettings();
+  root.innerHTML = html;
+  if(window.MeridianCoreCard) MeridianCoreCard.wire(root, prefs.lang, null);
+  bind();
+  const msgs = document.getElementById("msgs"); if(msgs) msgs.scrollTop = msgs.scrollHeight;
+}
+
+function bind(){
+  const ns = document.getElementById("newchat");
+  if(ns) ns.onclick = ()=>{ const c={ id:uid(), title:"New chat", updated:Date.now(), messages:[] }; chats.unshift(c); saveChats(chats); view={name:"chat",id:c.id}; draft=""; paint(); };
+  document.querySelectorAll("[data-open]").forEach(b=> b.onclick=()=>{ view={name:"chat",id:b.getAttribute("data-open")}; draft=""; paint(); });
+  /* family rows are handled by MeridianFamilyUi */
+  const os=document.getElementById("openset"); if(os) os.onclick=()=>{ sheet="settings"; paint(); queueMicrotask(fillSettings); };
+  const cs=document.getElementById("closeset"); if(cs) cs.onclick=()=>{ sheet=null; paint(); };
+  const back=document.getElementById("back"); if(back) back.onclick=()=>{ view={name:"home"}; paint(); };
+  const send=document.getElementById("send");
+  const ta=document.getElementById("draft");
+  if(ta) ta.oninput=()=>{ draft=ta.value; };
+  if(send) send.onclick=()=> doSend();
+  const wipe=document.getElementById("wipe"); if(wipe) wipe.onclick=()=>{ if(confirm("Delete all chats?")){ chats=[]; saveChats(chats); sheet=null; view={name:"home"}; paint(); }};
+  document.querySelectorAll("#modeseg [data-mode]").forEach(b=> b.onclick=()=>{
+    cfg.mode=b.getAttribute("data-mode");
+    document.querySelectorAll("#modeseg button").forEach(x=>x.classList.toggle("on", x===b));
+    const box=document.getElementById("onlinebox"); if(box) box.classList.toggle("hidden", cfg.mode!=="online");
+    const lb=document.getElementById("localbox"); if(lb){ lb.classList.toggle("hidden", cfg.mode!=="local"); paintLocalBox(); }
+  });
+  const stop=document.getElementById("stop");
+  if(stop) stop.onclick=()=>{ if(live){ try{ MeridianPhone.agentCancel(live.id); }catch(e){} live.status="Stopping…"; paintLive(); } };
+  const provSel=document.getElementById("cfg-prov");
+  if(provSel) provSel.onchange=()=>{
+    const mEl=document.getElementById("cfg-model");
+    if(mEl && mEl.value.trim()) cfg.models[cfg.provider]=mEl.value.trim();
+    cfg.provider=provSel.value;
+    if(mEl) mEl.value=provModel(cfg.provider);
+    const info=document.getElementById("provinfo"); if(info){ info.innerHTML=provInfo(cfg.provider); wireProvLinks(info); }
+    const cu=document.getElementById("customurl"); if(cu) cu.classList.toggle("hidden", cfg.provider!=="custom");
+    const om=document.getElementById("ormodels"); if(om) om.classList.toggle("hidden", cfg.provider!=="openrouter");
+    refreshKeyFlag();
+    const kl=document.getElementById("keyline"); if(kl) kl.innerHTML=(keyPresent?'<span class="ok">Key for this provider on device (encrypted).</span>':'No key saved for this provider yet.')+' Each provider has its own key. Keys never appear in logs.';
+    const ke=document.getElementById("cfg-key"); if(ke) ke.placeholder=keyPresent?"Saved (encrypted). Paste to replace":"Paste key, stored with Android Keystore";
+  };
+  wireProvLinks(document.getElementById("provinfo"));
+  const sav=document.getElementById("savecfg");
+  if(sav) sav.onclick=()=> saveSettings();
+}
+
+function fillSettings(){
+  const t=document.getElementById("p-theme"); if(t) t.value=prefs.theme||"oled";
+  const m=document.getElementById("p-motion"); if(m) m.value=prefs.motion||"system";
+  const l=document.getElementById("p-lang"); if(l) l.value=prefs.lang||"en";
+  const q=document.getElementById("cfg-quality"); if(q) q.value=cfg.quality||"balanced";
+  const b=document.getElementById("cfg-budget"); if(b) b.value=String(cfg.stepBudget||16);
+  paintLocalBox();
+  const lm=document.getElementById("loadmodels");
+  if(lm) lm.onclick=function(){
+    try{
+      const raw=String(MeridianPhone.openRouterModels()||"{}");
+      const res=JSON.parse(raw);
+      const sel=document.getElementById("cfg-modellist");
+      if(!sel) return;
+      sel.innerHTML="";
+      if(!res.ok){ sel.innerHTML="<option>Could not load models</option>"; return; }
+      (res.models||[]).forEach(function(m){ const o=document.createElement("option"); o.value=m.id; o.textContent=m.name||m.id; sel.appendChild(o); });
+    }catch(e){ toast("Model catalog failed"); }
+  };
+}
+
+
+const FIT_TXT={fits:"fits this phone", tight:"tight: may be slow", too_big:"too big for this phone"};
+function fitPill(f){ return '<span class="'+(f==="too_big"?"warn":"pill")+'" style="font-size:.75rem">'+esc(FIT_TXT[f]||f)+'</span>'; }
+function hfSection(st){
+  let info={}; try{ info=JSON.parse(MeridianPhone.hfInfo()||"{}"); }catch(e){}
+  let dl=[]; try{ dl=JSON.parse(MeridianPhone.hfDownloaded()||"[]"); }catch(e){}
+  let h='<p class="sec">Hugging Face (GGUF)</p>';
+  h+='<p class="muted" style="font-size:.8rem">Models run on this phone. Marks use its '+esc(String(st.ramGb))+' GB RAM: <b>fits</b> runs comfortably, <b>tight</b> may be slow and Android may close other apps, <b>too big</b> will likely fail to load. Too big files can still be downloaded.</p>';
+  h+='<input class="field" id="hf-q" placeholder="Search, e.g. qwen 7b, llama 3.2, gemma" value="'+esc(hfUi.q)+'"/>';
+  h+='<div style="display:flex;gap:8px;margin:6px 0"><button class="btn" type="button" id="hf-search" style="flex:1"'+(hfUi.busy?" disabled":"")+'>'+(hfUi.busy?"Searching…":"Search")+'</button><button class="ghost" type="button" id="hf-browse" style="flex:1">Open huggingface.co</button></div>';
+  if(hfUi.msg) h+='<p class="warn">'+esc(hfUi.msg)+'</p>';
+  if(hfUi.files && hfUi.repo){
+    h+='<p class="sec">'+esc(hfUi.repo)+'</p><button class="ghost" type="button" id="hf-back" style="margin:0 0 6px">Back to results</button><div class="list">';
+    if(!hfUi.files.length) h+='<p class="muted">No GGUF files in this repository.</p>';
+    hfUi.files.forEach((f,i)=>{
+      const key=f.repo+"/"+f.path;
+      let act;
+      if(f.downloaded) act='<span class="ok">Downloaded</span>';
+      else if(hfUi.dl && hfUi.dl.key===key) act='<span class="pill">'+(hfUi.dl.state==="verify"?"Verifying SHA-256…":Math.floor(100*(hfUi.dl.done||0)/(hfUi.dl.total||1))+"%")+'</span> <button class="ghost" type="button" id="hf-cancel">Pause</button>';
+      else act='<button class="'+(f.recommended?"btn":"ghost")+'" type="button" style="width:auto;padding:0 12px" data-hf-get="'+i+'">'+(f.partialBytes>0?"Resume":"Get")+' ('+fmtBytes(f.bytes)+')</button>';
+      h+='<div class="row" style="display:block"><b style="word-break:break-all">'+esc(f.name)+'</b><br><span class="muted" style="font-size:.8rem">'+esc(f.quant)+' · '+fmtBytes(f.bytes)+(f.split?' · '+(f.parts||2)+' parts, downloaded one after another':'')+'</span> '+fitPill(f.fit)+(f.recommended?' <span class="pill" style="font-size:.75rem">best for this phone</span>':'')+
+         (f.partialBytes>0&&!f.downloaded?'<br><span class="muted" style="font-size:.8rem">Partial: '+fmtBytes(f.partialBytes)+'</span>':'')+
+         '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">'+act+'<button class="ghost" type="button" style="width:auto;padding:0 12px" data-hf-page="'+esc(f.page)+'">Open on Hugging Face</button></div></div>';
+    });
+    h+='</div>';
+  } else if(hfUi.repos){
+    h+='<div class="list">';
+    if(!hfUi.repos.length) h+='<p class="muted">No GGUF repositories found.</p>';
+    hfUi.repos.forEach((r,i)=>{
+      h+='<div class="row" style="display:block"><b style="word-break:break-all">'+esc(r.id)+'</b>'+(r.gated?' <span class="warn" style="font-size:.75rem">gated: needs token</span>':'')+'<br><span class="muted" style="font-size:.8rem">'+Number(r.downloads||0).toLocaleString()+' downloads · '+Number(r.likes||0)+' likes</span>'+
+         '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" type="button" style="width:auto;padding:0 12px" data-hf-repo="'+i+'">Show files</button><button class="ghost" type="button" style="width:auto;padding:0 12px" data-hf-page="'+esc(r.page)+'">Open on Hugging Face</button></div></div>';
+    });
+    h+='</div>';
+  }
+  if(dl.length){
+    h+='<p class="sec">Downloaded from Hugging Face</p><div class="list">'+dl.map((m,i)=>'<div class="row" style="display:block"><b style="word-break:break-all">'+esc(m.name)+'</b>'+(m.selected?' <span class="ok">selected</span>':'')+'<br><span class="muted" style="font-size:.8rem">'+esc(m.quant)+' · '+fmtBytes(m.bytes)+(m.parts>1?' · '+m.parts+' parts'+(m.partsPresent<m.parts?' ('+(m.parts-m.partsPresent)+' missing, Get again to finish)':''):'')+'</span> '+fitPill(m.fit)+
+      '<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" type="button" style="width:auto;padding:0 12px" data-hf-use="'+esc(m.name)+'">Use</button><button class="ghost" type="button" style="width:auto;padding:0 12px" data-hf-del="'+esc(m.name)+'">Delete</button>'+(m.page?'<button class="ghost" type="button" style="width:auto;padding:0 12px" data-hf-page="'+esc(m.page)+'">Open on Hugging Face</button>':'')+'</div></div>').join("")+'</div>';
+  }
+  h+='<p class="muted" style="font-size:.8rem">Downloaded in your browser? Use <b>Add from storage (GGUF)…</b> above to import the file.'+(cfg.vpnOnly?' VPN-only is on: search and downloads need an active VPN.':'')+'</p>';
+  h+='<label class="lbl">Hugging Face token (optional, only for gated models)</label><input class="field" id="hf-token" type="password" autocomplete="off" placeholder="'+(info.hasToken?"Saved (encrypted with Android Keystore)":"hf_…")+'"/>'+
+     '<div style="display:flex;gap:8px;margin:6px 0"><button class="ghost" type="button" id="hf-token-save" style="flex:1">Save token</button>'+(info.hasToken?'<button class="ghost" type="button" id="hf-token-clear" style="flex:1">Remove token</button>':'')+'</div>';
+  return h;
+}
+function wireHf(box, vpn){
+  const q=document.getElementById("hf-q");
+  const go=()=>{ hfUi.q=(q&&q.value||"").trim(); hfUi.busy=true; hfUi.files=null; hfUi.repo=""; hfUi.msg=""; paintLocalBox(); try{ MeridianPhone.hfSearch(hfUi.q, vpn()); }catch(e){ hfUi.busy=false; } };
+  const sb=document.getElementById("hf-search"); if(sb) sb.onclick=go;
+  if(q) q.onkeydown=(e)=>{ if(e.key==="Enter") go(); };
+  const br=document.getElementById("hf-browse"); if(br) br.onclick=()=>{ try{ MeridianPhone.hfOpen(""); }catch(e){} };
+  const back=document.getElementById("hf-back"); if(back) back.onclick=()=>{ hfUi.files=null; hfUi.repo=""; paintLocalBox(); };
+  box.querySelectorAll("[data-hf-page]").forEach(b=> b.onclick=()=>{ try{ MeridianPhone.hfOpen(b.getAttribute("data-hf-page")); }catch(e){} });
+  box.querySelectorAll("[data-hf-repo]").forEach(b=> b.onclick=()=>{ const r=hfUi.repos[Number(b.getAttribute("data-hf-repo"))]; hfUi.busy=true; hfUi.msg="Loading files…"; paintLocalBox(); try{ MeridianPhone.hfFiles(r.id, vpn()); }catch(e){} });
+  box.querySelectorAll("[data-hf-get]").forEach(b=> b.onclick=()=>{
+    const f=hfUi.files[Number(b.getAttribute("data-hf-get"))];
+    let msg="Download "+f.name+"\nSize: "+fmtBytes(f.bytes)+"\nFrom: huggingface.co/"+f.repo+"\n\nThe file is checked with SHA-256 and kept only on this phone.";
+    if(f.fit==="too_big") msg+="\n\nWARNING: this model is too big for this phone's RAM. It will most likely fail to load or crash the app. Download anyway?";
+    else if(f.fit==="tight") msg+="\n\nNote: tight fit. It may be slow and Android may close other apps while it runs.";
+    if(!confirm(msg)) return;
+    hfUi.dl={key:f.repo+"/"+f.path,state:"download",done:f.partialBytes||0,total:f.bytes}; hfUi.msg=""; paintLocalBox();
+    try{ MeridianPhone.hfDownload(JSON.stringify(f), vpn()); }catch(e){}
+  });
+  const hc=document.getElementById("hf-cancel"); if(hc) hc.onclick=()=>{ try{ MeridianPhone.hfCancel(); }catch(e){} };
+  box.querySelectorAll("[data-hf-use]").forEach(b=> b.onclick=()=>{ let ok=false; try{ ok=MeridianPhone.hfUse(b.getAttribute("data-hf-use")); }catch(e){} toast(ok?"Model selected":"Model not found"); paintLocalBox(); });
+  box.querySelectorAll("[data-hf-del]").forEach(b=> b.onclick=()=>{ if(confirm("Delete this downloaded model?")){ try{ MeridianPhone.hfDelete(b.getAttribute("data-hf-del")); }catch(e){} paintLocalBox(); } });
+  const ts=document.getElementById("hf-token-save"); if(ts) ts.onclick=()=>{ const el=document.getElementById("hf-token"); const v=(el&&el.value||"").trim(); if(!v){ toast("Paste a token first"); return; } let ok=false; try{ ok=MeridianPhone.hfSetToken(v); }catch(e){} if(el) el.value=""; toast(ok?"Token saved":"Could not save token"); paintLocalBox(); };
+  const tc=document.getElementById("hf-token-clear"); if(tc) tc.onclick=()=>{ try{ MeridianPhone.hfSetToken(""); }catch(e){} toast("Token removed"); paintLocalBox(); };
+}
+
+function paintLocalBox(){
+  const box=document.getElementById("localbox"); if(!box) return;
+  let st={}; try{ st=JSON.parse(MeridianPhone.localEngineStatus()||"{}"); }catch(e){}
+  const c=st.config||{};
+  let h='<p class="sec">Local model</p>';
+  if(!st.available){ h+='<p class="warn">On-device engine unavailable: '+esc(st.reason||"unknown")+'</p>'; box.innerHTML=h; return; }
+  h+='<p class="muted" style="font-size:.85rem">Phone: '+esc(String(st.ramGb))+' GB RAM, '+st.cores+' cores ('+st.fastCores+' fast). Battery '+Number(st.batteryC||0).toFixed(0)+' °C.</p>';
+  h+='<p>'+(c.source?'<span class="ok">Selected:</span> '+esc(c.sourceName||"model"):'<span class="warn">No model selected.</span>')+(st.loaded?' <span class="muted">· loaded ('+esc(st.loadedDesc||"")+')</span>':'')+'</p>';
+  if((st.coreModels||[]).length){
+    h+='<p class="sec">From Meridian Core</p><div class="list">'+st.coreModels.map((m,i)=>'<div class="row" style="display:block"><b>'+esc(m.name)+'</b> <span class="muted" style="font-size:.8rem">'+esc(m.quant||"")+' · '+fmtBytes(m.bytes)+'</span><div style="margin-top:6px"><button class="ghost" type="button" data-lm-core="'+i+'">Use shared model</button></div></div>').join("")+'</div>';
+  } else if(st.coreInstalled){
+    h+='<p class="muted" style="font-size:.8rem">Meridian Core is installed but shares no models yet.</p>';
+  }
+  h+='<button class="ghost" type="button" id="lm-pick" style="width:100%;margin:6px 0">Add from storage (GGUF)…</button>';
+  h+='<p class="sec">Recommended downloads</p><div class="list">';
+  (st.models||[]).forEach(m=>{
+    let act;
+    if(m.downloaded) act='<button class="ghost" type="button" data-lm-use="'+m.id+'">Use</button> <button class="ghost" type="button" data-lm-del="'+m.id+'">Delete</button>';
+    else if(localUi.dl && localUi.dl.id===m.id) act='<span class="pill">'+(localUi.dl.state==="verify"?"Verifying…":Math.floor(100*(localUi.dl.done||0)/(localUi.dl.total||1))+"%")+'</span> <button class="ghost" type="button" id="lm-cancel">Cancel</button>';
+    else if(localUi.probe && localUi.probe.id===m.id && localUi.probe.ok) act='<button class="btn" type="button" style="width:auto;padding:0 12px" data-lm-dl="'+m.id+'">Download '+fmtBytes(localUi.probe.bytes)+'</button>';
+    else act='<button class="ghost" type="button" data-lm-probe="'+m.id+'">Get ('+fmtBytes(m.bytes)+')</button>';
+    h+='<div class="row" style="display:block"><b>'+esc(m.label)+'</b>'+(m.recommended?' <span class="pill">best for this phone</span>':'')+
+       '<br><span class="muted" style="font-size:.8rem">'+esc(m.note)+' Needs ~'+m.minRamGb+' GB RAM.'+(m.partialBytes>0&&!m.downloaded?' Partial: '+fmtBytes(m.partialBytes)+' (resumes).':'')+'</span><div style="margin-top:6px">'+act+'</div></div>';
+  });
+  h+='</div>';
+  if(localUi.probe && !localUi.probe.ok) h+='<p class="warn">'+esc(localUi.probe.message||"Size check failed")+'</p>';
+  h+='<p class="muted" style="font-size:.8rem">Downloads come from huggingface.co only after you confirm the size. Files are checked with SHA-256 and kept in app storage.'+(cfg.vpnOnly?' VPN-only is on: downloads need a VPN too.':'')+'</p>';
+  h+=hfSection(st);
+  h+='<p class="sec">Performance</p>'+
+    '<label class="lbl">Threads (default '+st.defaultThreads+')</label><input class="field" id="lm-threads" inputmode="numeric" value="'+esc(String(c.nThreads||st.defaultThreads))+'"/>'+
+    '<label class="lbl">Context tokens (default '+st.defaultCtx+')</label><select class="field" id="lm-ctx">'+[1024,2048,4096,8192,16384].map(v=>'<option value="'+v+'"'+(v===c.nCtx?' selected':'')+'>'+v+'</option>').join("")+'</select>'+
+    '<label class="lbl">Max reply tokens</label><input class="field" id="lm-maxtok" inputmode="numeric" value="'+esc(String(c.maxTokens||768))+'"/>'+
+    '<label class="lbl">Heat stop: battery limit °C</label><input class="field" id="lm-heat" inputmode="numeric" value="'+esc(String(c.maxBatteryC||45))+'"/>'+
+    '<p class="muted" style="font-size:.8rem">Generation also stops when Android reports severe thermal status.</p>'+
+    '<button class="ghost" type="button" id="lm-apply" style="width:100%;margin:6px 0">Apply performance settings</button>'+
+    '<button class="ghost" type="button" id="lm-reset" style="width:100%">Reset to phone defaults</button>';
+  box.innerHTML=h;
+  const vpn=()=>!!cfg.vpnOnly;
+  wireHf(box, vpn);
+  box.querySelectorAll("[data-lm-core]").forEach(b=> b.onclick=()=>{ const m=st.coreModels[Number(b.getAttribute("data-lm-core"))]; let ok=false; try{ ok=MeridianPhone.localUseCore(m.uri, m.name); }catch(e){} toast(ok?"Using Core model":"Core model not accepted"); paintLocalBox(); });
+  const pick=document.getElementById("lm-pick"); if(pick) pick.onclick=()=>{ try{ MeridianPhone.localPickModel(); }catch(e){} };
+  box.querySelectorAll("[data-lm-probe]").forEach(b=> b.onclick=()=>{ localUi.probe={id:b.getAttribute("data-lm-probe"), ok:false, message:"Checking size…"}; paintLocalBox(); try{ MeridianPhone.localProbeModel(b.getAttribute("data-lm-probe"), vpn()); }catch(e){} });
+  box.querySelectorAll("[data-lm-dl]").forEach(b=> b.onclick=()=>{ const id=b.getAttribute("data-lm-dl"); localUi.dl={id:id,state:"download",done:0,total:1}; paintLocalBox(); try{ MeridianPhone.localDownloadModel(id, vpn()); }catch(e){} });
+  box.querySelectorAll("[data-lm-use]").forEach(b=> b.onclick=()=>{ try{ MeridianPhone.localUseDownloaded(b.getAttribute("data-lm-use")); }catch(e){} toast("Model selected"); paintLocalBox(); });
+  box.querySelectorAll("[data-lm-del]").forEach(b=> b.onclick=()=>{ if(confirm("Delete this downloaded model?")){ try{ MeridianPhone.localDeleteDownloaded(b.getAttribute("data-lm-del")); }catch(e){} paintLocalBox(); } });
+  const cancel=document.getElementById("lm-cancel"); if(cancel) cancel.onclick=()=>{ try{ MeridianPhone.localDownloadCancel(); }catch(e){} };
+  const apply=document.getElementById("lm-apply"); if(apply) apply.onclick=()=>{
+    const o={ nThreads:Number(document.getElementById("lm-threads").value)||st.defaultThreads, nCtx:Number(document.getElementById("lm-ctx").value)||st.defaultCtx,
+      maxTokens:Number(document.getElementById("lm-maxtok").value)||768, maxBatteryC:Number(document.getElementById("lm-heat").value)||45 };
+    try{ MeridianPhone.localSetConfig(JSON.stringify(o)); }catch(e){} toast("Local settings applied"); paintLocalBox(); };
+  const reset=document.getElementById("lm-reset"); if(reset) reset.onclick=()=>{ try{ MeridianPhone.localSetConfig(JSON.stringify({resetDefaults:true})); }catch(e){} paintLocalBox(); };
+}
+
+function saveSettings(){
+  prefs.theme=(document.getElementById("p-theme")||{}).value||"oled";
+  prefs.motion=(document.getElementById("p-motion")||{}).value||"system";
+  prefs.lang=(document.getElementById("p-lang")||{}).value||"en";
+  savePrefs(prefs);
+  const urlEl=document.getElementById("cfg-url");
+  const modelEl=document.getElementById("cfg-model");
+  const capEl=document.getElementById("cfg-cap");
+  const vpnEl=document.getElementById("cfg-vpn");
+  const provSel2=document.getElementById("cfg-prov"); if(provSel2) cfg.provider=provSel2.value;
+  if(modelEl) cfg.model=modelEl.value.trim()||provById(cfg.provider).model||cfg.model;
+  if(urlEl) cfg.baseUrl=urlEl.value.trim();
+  if(capEl) cfg.maxUsdPerTurn=Math.max(0, Number(capEl.value)||0);
+  if(vpnEl) cfg.vpnOnly=!!vpnEl.checked;
+  const qEl=document.getElementById("cfg-quality"); if(qEl) cfg.quality=qEl.value||"balanced";
+  const bEl=document.getElementById("cfg-budget"); if(bEl) cfg.stepBudget=Math.max(4, Math.min(24, Number(bEl.value)||16));
+  const ml=document.getElementById("cfg-modellist"); if(ml && ml.value && cfg.provider==="openrouter") { cfg.model=ml.value; const mi=document.getElementById("cfg-model"); if(mi) mi.value=ml.value; }
+  // mode/provider from seg classes
+  const modeOn=document.querySelector("#modeseg button.on"); if(modeOn) cfg.mode=modeOn.getAttribute("data-mode");
+  cfg.models[cfg.provider]=cfg.model;
+  saveCfg(cfg);
+  savePrefs(prefs);   // pushes the shared VPN-only setting too
+  const keyEl=document.getElementById("cfg-key");
+  const pasted = keyEl ? keyEl.value.trim() : "";
+  if(pasted){
+    try{
+      const r=String((MeridianPhone.saveProviderKey ? MeridianPhone.saveProviderKey(cfg.provider, pasted) : MeridianPhone.saveApiKey(pasted))||"");
+      if(keyEl) keyEl.value="";
+      toast(r==="saved"?"Key saved (encrypted)":"Key save: "+r);
+    }catch(e){ toast("Could not save key"); }
+  } else {
+    toast("Settings saved");
+  }
+  refreshKeyFlag();
+  sheet=null; paint();
+}
+
+async function doSend(){
+  const c = chats.find(x=>x.id===view.id); if(!c||busy) return;
+  const text = (draft||"").trim(); if(!text) return;
+  const blocked = contentBlocked(text);
+  draft=""; busy=true; paint();
+  c.messages.push({ role:"user", content:text, ts:Date.now() });
+  c.title = c.messages.length===1 ? text.slice(0,40) : c.title;
+  c.updated=Date.now(); saveChats(chats); paint();
+  let reply;
+  if(blocked){ reply = blocked; }
+  else {
+    try{ reply = await agentTurn(c.messages); }
+    catch(e){ reply = "Agent error: "+(e.message||e); }
+  }
+  live = null;
+  const outBlock = contentBlocked(reply);
+  if(outBlock) reply = outBlock;
+  c.messages.push({ role:"assistant", content:reply, ts:Date.now() });
+  c.updated=Date.now(); saveChats(chats); busy=false; paint();
+}
+
+/* Family settings sync (Core first, else peers): shared keys follow the newest change; accent stays per app. */
+const FAMILY_SYNC_KEYS = ["theme", "lang", "motion", "haptics", "notices", "refresh"];
+const savePrefsLocal = savePrefs;
+savePrefs = function (p) {
+  savePrefsLocal(p);
+  if (!window.MeridianFamily) return;
+  const o = {};
+  FAMILY_SYNC_KEYS.forEach(function (k) { if (p[k] !== undefined) o[k] = p[k]; });
+  o.vpnOnly = !!cfg.vpnOnly;   // shared with Meridian Core
+  try { MeridianFamily.put(JSON.stringify(o)); } catch (e) {}
+};
+window.mFamilyPrefsPull = function () {
+  if (!window.MeridianFamily) return;
+  let s = null;
+  try { s = JSON.parse(MeridianFamily.get() || "null"); } catch (e) { s = null; }
+  if (!s) return;
+  let changed = false;
+  FAMILY_SYNC_KEYS.forEach(function (k) {
+    if (s[k] === undefined || String(prefs[k]) === String(s[k])) return;
+    prefs[k] = s[k];
+    changed = true;
+  });
+  if (typeof s.vpnOnly === "boolean" && s.vpnOnly !== !!cfg.vpnOnly) { cfg.vpnOnly = s.vpnOnly; saveCfg(cfg); changed = true; }
+  if (changed) { savePrefsLocal(prefs); applyChrome(); paint(); }
+};
+refreshKeyFlag();
+paint();
+mFamilyPrefsPull();
+</script>
+</body>
+</html>
