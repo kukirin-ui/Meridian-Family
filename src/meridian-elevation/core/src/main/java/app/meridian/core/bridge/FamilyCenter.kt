@@ -31,8 +31,14 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Nothing here runs until the user taps Download, Connect, Open, or Check for updates.
  */
 object FamilyCenter {
+    /** Branch that carries site/apk until those files are on main. */
+    private const val BRANCH_REF = "cursor/suite-debug-fixes-4ed7"
     const val CATALOG_URL =
         "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/family.json"
+    private val CATALOG_URLS = listOf(
+        CATALOG_URL,
+        "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/$BRANCH_REF/site/family.json"
+    )
     const val EXTRA_PACKAGE = "app.meridian.core.extra.PACKAGE"
     private const val ACTION_STATUS = "app.meridian.core.INSTALL_STATUS"
 
@@ -323,37 +329,59 @@ object FamilyCenter {
         }
         if (file.exists()) file.delete()
         val tmp = File(dir, entry.packageName + ".partial")
-        val conn = (URL(entry.url).openConnection() as HttpURLConnection).apply {
-            instanceFollowRedirects = true
-            connectTimeout = 20_000
-            readTimeout = 60_000
-            setRequestProperty("Accept", "application/vnd.android.package-archive, */*")
-        }
-        try {
-            conn.connect()
-            val code = conn.responseCode
-            if (code !in 200..299) throw IllegalStateException(text(R.string.fam_http, code))
-            val total = conn.contentLengthLong.let { if (it > 0) it else entry.size }
-            conn.inputStream.use { input ->
-                FileOutputStream(tmp).use { out ->
-                    val buf = ByteArray(64 * 1024)
-                    var got = 0L
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                        got += n
-                        if (total > 0) onProgress((got.toFloat() / total.toFloat()).coerceIn(0f, 1f))
-                    }
-                    out.getFD().sync()
-                }
+        var lastCode = 0
+        for (url in mirrorUrls(entry.url)) {
+            if (tmp.exists()) tmp.delete()
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 20_000
+                readTimeout = 60_000
+                setRequestProperty("Accept", "application/vnd.android.package-archive, */*")
             }
-        } finally {
-            conn.disconnect()
+            try {
+                conn.connect()
+                lastCode = conn.responseCode
+                if (lastCode !in 200..299) continue
+                val total = conn.contentLengthLong.let { if (it > 0) it else entry.size }
+                conn.inputStream.use { input ->
+                    FileOutputStream(tmp).use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        var got = 0L
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            got += n
+                            if (total > 0) onProgress((got.toFloat() / total.toFloat()).coerceIn(0f, 1f))
+                        }
+                        out.getFD().sync()
+                    }
+                }
+                if (file.exists()) file.delete()
+                if (!tmp.renameTo(file)) throw IllegalStateException(text(R.string.fam_store_failed))
+                if (entry.sha256.isNotBlank() && !ReleasePolicy.sha256FileMatches(file, entry.sha256)) {
+                    file.delete()
+                    continue
+                }
+                return file
+            } finally {
+                conn.disconnect()
+            }
         }
-        if (file.exists()) file.delete()
-        if (!tmp.renameTo(file)) throw IllegalStateException(text(R.string.fam_store_failed))
-        return file
+        throw IllegalStateException(
+            if (lastCode in 200..299) text(R.string.fam_hash_mismatch) else text(R.string.fam_http, lastCode)
+        )
+    }
+
+    /** main 404s until the catalog is merged. The same file on the fix branch is the fallback. */
+    private fun mirrorUrls(url: String): List<String> {
+        val out = LinkedHashSet<String>()
+        out.add(url)
+        val main = "/main/"
+        val branch = "/$BRANCH_REF/"
+        if (url.contains(main)) out.add(url.replace(main, branch))
+        if (url.contains(branch)) out.add(url.replace(branch, main))
+        return out.toList()
     }
 
     private fun text(id: Int, vararg args: Any): String {
@@ -425,20 +453,24 @@ object FamilyCenter {
     }
 
     private fun fetchCatalog(): List<Entry> {
-        val conn = (URL(CATALOG_URL).openConnection() as HttpURLConnection).apply {
-            instanceFollowRedirects = true
-            connectTimeout = 12_000
-            readTimeout = 12_000
+        for (url in CATALOG_URLS) {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = true
+                connectTimeout = 12_000
+                readTimeout = 12_000
+            }
+            try {
+                conn.connect()
+                if (conn.responseCode in 200..299) {
+                    return parseCatalog(conn.inputStream.bufferedReader().readText())
+                }
+            } catch (_: Exception) {
+                // try the next mirror
+            } finally {
+                conn.disconnect()
+            }
         }
-        return try {
-            conn.connect()
-            if (conn.responseCode !in 200..299) emptyList()
-            else parseCatalog(conn.inputStream.bufferedReader().readText())
-        } catch (_: Exception) {
-            emptyList()
-        } finally {
-            conn.disconnect()
-        }
+        return emptyList()
     }
 
     private fun readAssetCatalog(ctx: Context): List<Entry> {

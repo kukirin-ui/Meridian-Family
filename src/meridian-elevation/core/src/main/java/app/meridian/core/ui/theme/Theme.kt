@@ -14,7 +14,8 @@ val Accent = Color(0xFFE4E2DC)
 private val DarkBg = Color(0xFF000000)
 private val DarkSurface = Color(0xFF141416)
 private val DarkBorder = Color(0xFF2C2C30)
-private val OnDark = Color(0xFFE4E2DC)
+private val OnDark = Color(0xFFF4F1EA)
+private val OnDarkMuted = Color(0xFFD0D4DC)
 private val LightBg = Color(0xFFF3F1EC)
 private val LightSurface = Color(0xFFF7F5F1)
 private val LightBorder = Color(0xFFD5D9E0)
@@ -27,10 +28,10 @@ fun MeridianCoreTheme(content: @Composable () -> Unit) {
             primary = Accent,
             onPrimary = DarkBg,
             background = DarkBg,
-            onBackground = if (hc) Color(0xFFF4F1EA) else OnDark,
+            onBackground = OnDark,
             surface = DarkSurface,
-            onSurface = if (hc) Color(0xFFF4F1EA) else OnDark,
-            onSurfaceVariant = if (hc) Color(0xFFD0D4DC) else Color(0xFF9A9A96),
+            onSurface = OnDark,
+            onSurfaceVariant = OnDarkMuted,
             outline = if (hc) Color(0xFF8A909C) else DarkBorder,
             error = Color(0xFFFF8A80)
         )

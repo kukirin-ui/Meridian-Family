@@ -210,7 +210,7 @@ fun CoreNav(selected: Screen, onSelect: (Screen) -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf(

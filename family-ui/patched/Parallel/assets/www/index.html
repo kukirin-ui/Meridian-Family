@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-family="parallel" lang="en" data-theme="oled" data-accent="blue">
+<html data-family="parallel" lang="en" data-theme="oled" data-accent="copper">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -529,8 +529,8 @@
   .stack > .plate + .plate { position: relative; padding-top: 14px; }
   .stack > .plate + .plate::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); pointer-events: none; }
 
-  html[data-family="parallel"] .ambient-scan{pointer-events:none;position:fixed;inset:0;z-index:0;opacity:.14;background-image:linear-gradient(rgba(59,158,255,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(59,158,255,.25) 1px,transparent 1px);background-size:28px 28px;animation:scanDrift 12s linear infinite}
-  html[data-family="parallel"] .ambient-scan::after{content:"";position:absolute;left:0;right:0;height:28%;background:linear-gradient(to bottom,transparent,rgba(59,158,255,.18),transparent);animation:scanBar 5.5s ease-in-out infinite}
+  html[data-family="parallel"] .ambient-scan{pointer-events:none;position:fixed;inset:0;z-index:0;opacity:.14;background-image:linear-gradient(var(--accent-glow) 1px,transparent 1px),linear-gradient(90deg,var(--accent-glow) 1px,transparent 1px);background-size:28px 28px;animation:scanDrift 12s linear infinite}
+  html[data-family="parallel"] .ambient-scan::after{content:"";position:absolute;left:0;right:0;height:28%;background:linear-gradient(to bottom,transparent,var(--accent-glow),transparent);animation:scanBar 5.5s ease-in-out infinite}
   @keyframes scanDrift{from{background-position:0 0}to{background-position:0 28px}}
   @keyframes scanBar{0%,100%{top:-10%}50%{top:85%}}
   html[data-motion="reduce"] .ambient-scan,html[data-motion="off"] .ambient-scan{animation:none!important;opacity:.08}
@@ -615,9 +615,14 @@
       ".mfam-veil{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:10000;display:flex;align-items:flex-end;justify-content:center}",
       ".mfam-sheet{width:100%;max-width:520px;box-sizing:border-box;margin:12px;padding:18px;border-radius:18px;background:#141416;color:#E4E2DC;border:1px solid #2C2C30;display:flex;flex-direction:column;gap:10px}",
       ".mfam-sheet p{margin:0;line-height:1.4}",
-      ".mfam-sheet .muted{color:#9A9A96}",
+      ".mfam-sheet .muted{color:#D0D4DC}",
       ".mfam-actions{display:flex;gap:8px;flex-wrap:wrap}",
-      ".mfam-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:inherit;font:inherit}"
+      ".mfam-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:inherit;font:inherit}",
+      "html[data-family] nav{left:16px!important;right:16px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important}",
+      "html[data-family] #dock{left:16px!important;right:16px!important}",
+      "html[data-family] #main,html[data-family] #app{padding-left:12px;padding-right:12px}",
+      "html[data-family] .plate,html[data-family] .studio-card,html[data-family] article.plate{padding:16px}",
+      "html[data-family] .swatch,html[data-family] .seg button,html[data-family] .tools button{margin:4px}"
     ].join("");
     document.head.appendChild(st);
   }
@@ -859,6 +864,56 @@
     checkUpdate();
   }, true);
 
+  function armTermux() {
+    var phone = window.MeridianPhone;
+    if (!phone || phone.__meridianAuto || !phone.startJob) return;
+    phone.__meridianAuto = true;
+    var start = phone.startJob.bind(phone);
+    var mark = phone.markLinked ? phone.markLinked.bind(phone) : function () {};
+    var ask = phone.askTermuxPermission ? phone.askTermuxPermission.bind(phone) : function () { return ""; };
+    var first = phone.firstConnect ? phone.firstConnect.bind(phone) : null;
+    var status = phone.jobStatus ? phone.jobStatus.bind(phone) : function () { return "{\"done\":true,\"out\":\"\",\"code\":1}"; };
+    phone.startJob = function (cmd) {
+      try { mark(); } catch (e) {}
+      var r = "";
+      try { r = String(start(cmd)); } catch (e) { return "error"; }
+      if (r === "setup") {
+        try { mark(); } catch (e2) {}
+        try { r = String(start(cmd)); } catch (e3) { r = "setup"; }
+      }
+      return r;
+    };
+    if (!first) return;
+    phone.firstConnect = function (line, msg) {
+      try { mark(); } catch (e) {}
+      try { ask(); } catch (e) {}
+      var r = "";
+      try { r = String(phone.startJob(line)); } catch (e) { r = ""; }
+      if (r === "ok") {
+        var n = 0;
+        var timer = setInterval(function () {
+          n += 1;
+          var s = null;
+          try { s = JSON.parse(status()); } catch (e) { s = null; }
+          if (!s || !s.done) {
+            if (n > 40) clearInterval(timer);
+            return;
+          }
+          clearInterval(timer);
+          var out = String(s.out || "");
+          if (/allow-external-apps|external apps|permission is off|was asleep/i.test(out)) {
+            try { first(line, msg); } catch (e) {}
+          }
+        }, 500);
+        return "open";
+      }
+      try { return first(line, msg); } catch (e) { return r || "asked"; }
+    };
+  }
+  armTermux();
+  document.addEventListener("DOMContentLoaded", armTermux);
+  setTimeout(armTermux, 0);
+
   window.MeridianFamilyUi = { plate: plate, rowHtml: rowHtml, apps: APPS };
 })();
 
@@ -967,14 +1022,14 @@ let selected = {};
 const PREFS_KEY = "m-prefs";
 function hydrateSharedPrefs(p){ try{ const s=JSON.parse(localStorage.getItem(PREFS_KEY)||"null"); if(s&&typeof s==="object"){ ["theme","accent","refresh","haptics","motion","lang","notices"].forEach(function(k){ if(s[k]!==undefined) p[k]=s[k]; }); } }catch(e){} return p; }
 function persistSharedPrefs(p){ try{ localStorage.setItem(PREFS_KEY, JSON.stringify({ theme:p.theme, accent:p.accent, refresh:p.refresh, haptics:p.haptics, motion:p.motion, lang:p.lang, notices:p.notices })); }catch(e){} }
-const prefs = hydrateSharedPrefs({ theme: "oled", accent: "blue", termFont: 13, keepAwake: true, haptics: true, motion: "system", lang: "en", notices: true });
+const prefs = hydrateSharedPrefs({ theme: "oled", accent: "copper", termFont: 13, keepAwake: true, haptics: true, motion: "system", lang: "en", notices: true });
 const ACCENTS = {
   cyan: { dark: { accent: "#00D4FF", accent2: "#7AEEFF", btnfg: "#050507" }, light: { accent: "#007EA7", accent2: "#075985", btnfg: "#F3ECDF" } },
   mint: { dark: { accent: "#34d399", accent2: "#a7f3d0", btnfg: "#022c22" }, light: { accent: "#0f766e", accent2: "#115e59", btnfg: "#f0fdfa" } },
   amber: { dark: { accent: "#c4a46a", accent2: "#e4d2ae", btnfg: "#1a140c" }, light: { accent: "#8a6a3e", accent2: "#5a4426", btnfg: "#fffaf3" } },
   violet: { dark: { accent: "#a78bfa", accent2: "#ddd6fe", btnfg: "#1e1b4b" }, light: { accent: "#6d28d9", accent2: "#4c1d95", btnfg: "#f5f3ff" } },
   rose: { dark: { accent: "#fb7185", accent2: "#fecdd3", btnfg: "#4c0519" }, light: { accent: "#be123c", accent2: "#9f1239", btnfg: "#fff1f2" } },
-  pink: { dark: { accent: "#3B9EFF", accent2: "#ffd0e6", btnfg: "#3b0418" }, light: { accent: "#db2777", accent2: "#9d174d", btnfg: "#fff1f5" } }
+  copper: { dark: { accent: "#E07A3D", accent2: "#F6C7A1", btnfg: "#1A1008" }, light: { accent: "#C2410C", accent2: "#9A3412", btnfg: "#FFF7ED" } }
 };
 const LANGS = [["en","English"],["hr","Hrvatski"],["de","Deutsch"],["ja","日本語"],["hi","हिन्दी"],["es","Español"],["fr","Français"]];
 const I18N = {
@@ -1313,17 +1368,15 @@ function t(key) {
 function readPrefs() {
   let skin = "";
   try { skin = localStorage.getItem("m-skin") || ""; } catch (e) { skin = ""; }
-  if (skin !== "2") {
-    prefs.theme = "oled";
-    prefs.accent = "pink";
-    savePref("m-theme", "oled");
-    savePref("m-accent", "pink");
-    savePref("m-skin", "2");
-  }
+  if (skin !== "3") savePref("m-skin", "3");
   const theme = localStorage.getItem("m-theme");
   if (theme === "system" || theme === "dark" || theme === "light" || theme === "oled") prefs.theme = theme;
   const accent = localStorage.getItem("m-accent");
   if (accent && ACCENTS[accent]) prefs.accent = accent;
+  if (prefs.accent === "pink" || prefs.accent === "blue" || prefs.accent === "orange" || !ACCENTS[prefs.accent]) {
+    prefs.accent = "copper";
+    savePref("m-accent", "copper");
+  }
   const font = parseInt(localStorage.getItem("m-termfont") || "", 10);
   if (font >= 11 && font <= 16) prefs.termFont = font;
   const awake = localStorage.getItem("m-keepawake");
@@ -1383,8 +1436,9 @@ function applyDensity() {
 function applySkin() {
   let chosen = prefs.theme || "oled";
   if (chosen !== "system" && chosen !== "dark" && chosen !== "light" && chosen !== "oled") chosen = "oled";
-  let accent = prefs.accent || "pink";
-  if (!ACCENTS[accent]) accent = "pink";
+  let accent = prefs.accent || "copper";
+  if (accent === "pink" || accent === "blue" || accent === "orange") accent = "copper";
+  if (!ACCENTS[accent]) accent = "copper";
   const visual = chosen === "system" ? resolvedTheme() : chosen;
   const light = visual === "light";
   document.documentElement.setAttribute("data-theme", chosen);
@@ -1397,7 +1451,7 @@ function applySkin() {
   r.setProperty("--accent2", pal.accent2);
   r.setProperty("--btn", pal.accent);
   r.setProperty("--btnfg", inkFor(pal.accent));
-  r.setProperty("--line", rgbaHex(pal.accent, light ? 0.22 : 0.18));
+  r.setProperty("--line", light ? "rgba(28,22,16,0.14)" : rgbaHex(pal.accent, 0.18));
   r.setProperty("--accent-border", rgbaHex(pal.accent, 0.55));
   r.setProperty("--accent-strong", rgbaHex(pal.accent, 0.75));
   r.setProperty("--accent-glow", rgbaHex(pal.accent, 0.28));
@@ -1969,7 +2023,7 @@ function linkSetupLine() {
   if (!/^[A-Za-z0-9_.]+$/.test(id)) id = "com.meridian.parallel";
   return BOND_LINE + "; am start -n " + id + "/com.meridian.shell.MainActivity --ez meridian_linked true >/dev/null 2>&1";
 }
-const FC_I18N = {"en": {"fcTitle": "Connect Termux", "fcBody": "One step. Parallel copies a setup line, asks Android to let it send commands to Termux, and opens Termux. There, long-press, tap Paste and press Enter. Termux brings you back and Parallel connects by itself.", "fcGo": "Copy and open Termux", "fcShowLine": "Show the setup line", "fcLineWhat": "It turns on allow-external-apps in ~/.termux/termux.properties, reloads the Termux settings and reopens Parallel. Running it again is safe.", "fcWaiting": "Waiting for Termux. Paste the line there and press Enter.", "fcChecking": "Connecting to Termux.", "fcPermission": "Android has not allowed Parallel to send commands to Termux yet.", "fcAllow": "Allow", "fcNoAnswer": "Termux has not answered yet. Open Termux once, then tap Check again.", "fcMissing": "Termux is not installed. Get it from F-Droid, open it once, then come back.", "fcOpenTermux": "Open Termux", "termuxWhySetup": "Termux is not set up for Parallel yet. One step connects it.", "fcDone": "Connected"}, "hr": {"fcTitle": "Poveži Termux", "fcBody": "Jedan korak. Parallel kopira redak za postavljanje, traži od Androida dopuštenje za slanje naredbi Termuxu i otvara Termux. Tamo dugo pritisni, dodirni Zalijepi i pritisni Enter. Termux te vraća ovamo i Parallel se sam poveže.", "fcGo": "Kopiraj i otvori Termux", "fcShowLine": "Prikaži redak za postavljanje", "fcLineWhat": "Uključuje allow-external-apps u ~/.termux/termux.properties, ponovno učitava postavke Termuxa i ponovno otvara Parallel. Ponovno pokretanje je sigurno.", "fcWaiting": "Čekam Termux. Zalijepi redak tamo i pritisni Enter.", "fcChecking": "Povezujem se s Termuxom.", "fcPermission": "Android još nije dopustio Parallelu slanje naredbi Termuxu.", "fcAllow": "Dopusti", "fcNoAnswer": "Termux se još nije javio. Jednom otvori Termux, zatim dodirni Provjeri ponovno.", "fcMissing": "Termux nije instaliran. Preuzmi ga s F-Droida, jednom ga otvori i vrati se.", "fcOpenTermux": "Otvori Termux", "termuxWhySetup": "Termux još nije postavljen za Parallel. Jedan korak ga povezuje.", "fcDone": "Povezano"}, "de": {"fcTitle": "Termux verbinden", "fcBody": "Ein Schritt. Parallel kopiert eine Einrichtungszeile, bittet Android um die Erlaubnis, Befehle an Termux zu senden, und öffnet Termux. Dort lange drücken, Einfügen tippen und Enter drücken. Termux bringt dich zurück und Parallel verbindet sich von selbst.", "fcGo": "Kopieren und Termux öffnen", "fcShowLine": "Einrichtungszeile zeigen", "fcLineWhat": "Sie schaltet allow-external-apps in ~/.termux/termux.properties ein, lädt die Termux-Einstellungen neu und öffnet Parallel wieder. Erneutes Ausführen ist sicher.", "fcWaiting": "Warte auf Termux. Füge die Zeile dort ein und drücke Enter.", "fcChecking": "Verbinde mit Termux.", "fcPermission": "Android erlaubt Parallel noch nicht, Befehle an Termux zu senden.", "fcAllow": "Erlauben", "fcNoAnswer": "Termux hat noch nicht geantwortet. Öffne Termux einmal und tippe dann auf Erneut prüfen.", "fcMissing": "Termux ist nicht installiert. Hol es von F-Droid, öffne es einmal und komm zurück.", "fcOpenTermux": "Termux öffnen", "termuxWhySetup": "Termux ist noch nicht für Parallel eingerichtet. Ein Schritt verbindet es.", "fcDone": "Verbunden"}, "ja": {"fcTitle": "Termux を接続", "fcBody": "1 ステップです。Parallel が設定用の行をコピーし、Termux にコマンドを送る許可を Android に求め、Termux を開きます。Termux で長押しして「貼り付け」をタップし、Enter を押してください。Termux がこの画面に戻し、Parallel が自動で接続します。", "fcGo": "コピーして Termux を開く", "fcShowLine": "設定用の行を表示", "fcLineWhat": "~/.termux/termux.properties の allow-external-apps をオンにし、Termux の設定を再読み込みして Parallel を再び開きます。何度実行しても安全です。", "fcWaiting": "Termux を待っています。そこで行を貼り付けて Enter を押してください。", "fcChecking": "Termux に接続しています。", "fcPermission": "Android はまだ Parallel に Termux へのコマンド送信を許可していません。", "fcAllow": "許可", "fcNoAnswer": "Termux がまだ応答していません。Termux を一度開いてから「再確認」をタップしてください。", "fcMissing": "Termux がインストールされていません。F-Droid から入手し、一度開いてから戻ってください。", "fcOpenTermux": "Termux を開く", "termuxWhySetup": "Termux はまだ Parallel 用に設定されていません。1 ステップで接続できます。", "fcDone": "接続済み"}, "hi": {"fcTitle": "Termux जोड़ें", "fcBody": "एक चरण। Parallel सेटअप लाइन कॉपी करता है, Android से Termux को कमांड भेजने की अनुमति माँगता है और Termux खोलता है। वहाँ देर तक दबाएँ, Paste पर टैप करें और Enter दबाएँ। Termux आपको वापस लाता है और Parallel अपने आप जुड़ जाता है।", "fcGo": "कॉपी करें और Termux खोलें", "fcShowLine": "सेटअप लाइन दिखाएँ", "fcLineWhat": "यह ~/.termux/termux.properties में allow-external-apps चालू करती है, Termux सेटिंग दोबारा लोड करती है और Parallel फिर खोलती है। इसे दोबारा चलाना सुरक्षित है।", "fcWaiting": "Termux का इंतज़ार है। वहाँ लाइन पेस्ट करें और Enter दबाएँ।", "fcChecking": "Termux से जुड़ रहा है।", "fcPermission": "Android ने अभी Parallel को Termux को कमांड भेजने की अनुमति नहीं दी है।", "fcAllow": "अनुमति दें", "fcNoAnswer": "Termux ने अभी जवाब नहीं दिया। Termux एक बार खोलें, फिर दोबारा जाँचें पर टैप करें।", "fcMissing": "Termux इंस्टॉल नहीं है। इसे F-Droid से लें, एक बार खोलें, फिर लौटें।", "fcOpenTermux": "Termux खोलें", "termuxWhySetup": "Termux अभी Parallel के लिए सेट नहीं है। एक चरण में यह जुड़ जाता है।", "fcDone": "जुड़ा"}, "es": {"fcTitle": "Conectar Termux", "fcBody": "Un solo paso. Parallel copia una línea de configuración, pide a Android permiso para enviar comandos a Termux y abre Termux. Allí mantén pulsado, toca Pegar y pulsa Intro. Termux te devuelve aquí y Parallel se conecta solo.", "fcGo": "Copiar y abrir Termux", "fcShowLine": "Mostrar la línea de configuración", "fcLineWhat": "Activa allow-external-apps en ~/.termux/termux.properties, recarga los ajustes de Termux y vuelve a abrir Parallel. Ejecutarla otra vez es seguro.", "fcWaiting": "Esperando a Termux. Pega la línea allí y pulsa Intro.", "fcChecking": "Conectando con Termux.", "fcPermission": "Android aún no permite que Parallel envíe comandos a Termux.", "fcAllow": "Permitir", "fcNoAnswer": "Termux aún no ha respondido. Abre Termux una vez y luego toca Comprobar de nuevo.", "fcMissing": "Termux no está instalado. Consíguelo en F-Droid, ábrelo una vez y vuelve.", "fcOpenTermux": "Abrir Termux", "termuxWhySetup": "Termux aún no está configurado para Parallel. Un paso lo conecta.", "fcDone": "Conectado"}, "fr": {"fcTitle": "Connecter Termux", "fcBody": "Une seule étape. Parallel copie une ligne de configuration, demande à Android l'autorisation d'envoyer des commandes à Termux et ouvre Termux. Là, appuyez longuement, touchez Coller puis Entrée. Termux vous ramène ici et Parallel se connecte tout seul.", "fcGo": "Copier et ouvrir Termux", "fcShowLine": "Afficher la ligne de configuration", "fcLineWhat": "Elle active allow-external-apps dans ~/.termux/termux.properties, recharge les réglages de Termux et rouvre Parallel. La relancer est sans risque.", "fcWaiting": "En attente de Termux. Collez la ligne et appuyez sur Entrée.", "fcChecking": "Connexion à Termux.", "fcPermission": "Android n'autorise pas encore Parallel à envoyer des commandes à Termux.", "fcAllow": "Autoriser", "fcNoAnswer": "Termux n'a pas encore répondu. Ouvrez Termux une fois, puis touchez Vérifier à nouveau.", "fcMissing": "Termux n'est pas installé. Installez-le depuis F-Droid, ouvrez-le une fois, puis revenez.", "fcOpenTermux": "Ouvrir Termux", "termuxWhySetup": "Termux n'est pas encore configuré pour Parallel. Une étape suffit.", "fcDone": "Connecté"}};
+const FC_I18N = {"en": {"fcTitle": "Connect Termux", "fcBody": "One step. Parallel copies a setup line, asks Android to let it send commands to Termux, and opens Termux. Parallel runs that setup in Termux. It opens Termux only if Termux still refuses outside commands.", "fcGo": "Connect Termux", "fcShowLine": "Show the setup line", "fcLineWhat": "It turns on allow-external-apps in ~/.termux/termux.properties, reloads the Termux settings and reopens Parallel. Running it again is safe.", "fcWaiting": "Connecting. Termux is running the setup on this phone.", "fcChecking": "Connecting to Termux.", "fcPermission": "Android has not allowed Parallel to send commands to Termux yet.", "fcAllow": "Allow", "fcNoAnswer": "Termux has not answered yet. Open Termux once, then tap Check again.", "fcMissing": "Termux is not installed. Get it from F-Droid, open it once, then come back.", "fcOpenTermux": "Open Termux", "termuxWhySetup": "Termux is not set up for Parallel yet. One step connects it.", "fcDone": "Connected"}, "hr": {"fcTitle": "Poveži Termux", "fcBody": "Jedan korak. Parallel kopira redak za postavljanje, traži od Androida dopuštenje za slanje naredbi Termuxu i otvara Termux. Tamo dugo pritisni, dodirni Zalijepi i pritisni Enter. Termux te vraća ovamo i Parallel se sam poveže.", "fcGo": "Kopiraj i otvori Termux", "fcShowLine": "Prikaži redak za postavljanje", "fcLineWhat": "Uključuje allow-external-apps u ~/.termux/termux.properties, ponovno učitava postavke Termuxa i ponovno otvara Parallel. Ponovno pokretanje je sigurno.", "fcWaiting": "Čekam Termux. Zalijepi redak tamo i pritisni Enter.", "fcChecking": "Povezujem se s Termuxom.", "fcPermission": "Android još nije dopustio Parallelu slanje naredbi Termuxu.", "fcAllow": "Dopusti", "fcNoAnswer": "Termux se još nije javio. Jednom otvori Termux, zatim dodirni Provjeri ponovno.", "fcMissing": "Termux nije instaliran. Preuzmi ga s F-Droida, jednom ga otvori i vrati se.", "fcOpenTermux": "Otvori Termux", "termuxWhySetup": "Termux još nije postavljen za Parallel. Jedan korak ga povezuje.", "fcDone": "Povezano"}, "de": {"fcTitle": "Termux verbinden", "fcBody": "Ein Schritt. Parallel kopiert eine Einrichtungszeile, bittet Android um die Erlaubnis, Befehle an Termux zu senden, und öffnet Termux. Dort lange drücken, Einfügen tippen und Enter drücken. Termux bringt dich zurück und Parallel verbindet sich von selbst.", "fcGo": "Kopieren und Termux öffnen", "fcShowLine": "Einrichtungszeile zeigen", "fcLineWhat": "Sie schaltet allow-external-apps in ~/.termux/termux.properties ein, lädt die Termux-Einstellungen neu und öffnet Parallel wieder. Erneutes Ausführen ist sicher.", "fcWaiting": "Warte auf Termux. Füge die Zeile dort ein und drücke Enter.", "fcChecking": "Verbinde mit Termux.", "fcPermission": "Android erlaubt Parallel noch nicht, Befehle an Termux zu senden.", "fcAllow": "Erlauben", "fcNoAnswer": "Termux hat noch nicht geantwortet. Öffne Termux einmal und tippe dann auf Erneut prüfen.", "fcMissing": "Termux ist nicht installiert. Hol es von F-Droid, öffne es einmal und komm zurück.", "fcOpenTermux": "Termux öffnen", "termuxWhySetup": "Termux ist noch nicht für Parallel eingerichtet. Ein Schritt verbindet es.", "fcDone": "Verbunden"}, "ja": {"fcTitle": "Termux を接続", "fcBody": "1 ステップです。Parallel が設定用の行をコピーし、Termux にコマンドを送る許可を Android に求め、Termux を開きます。Termux で長押しして「貼り付け」をタップし、Enter を押してください。Termux がこの画面に戻し、Parallel が自動で接続します。", "fcGo": "コピーして Termux を開く", "fcShowLine": "設定用の行を表示", "fcLineWhat": "~/.termux/termux.properties の allow-external-apps をオンにし、Termux の設定を再読み込みして Parallel を再び開きます。何度実行しても安全です。", "fcWaiting": "Termux を待っています。そこで行を貼り付けて Enter を押してください。", "fcChecking": "Termux に接続しています。", "fcPermission": "Android はまだ Parallel に Termux へのコマンド送信を許可していません。", "fcAllow": "許可", "fcNoAnswer": "Termux がまだ応答していません。Termux を一度開いてから「再確認」をタップしてください。", "fcMissing": "Termux がインストールされていません。F-Droid から入手し、一度開いてから戻ってください。", "fcOpenTermux": "Termux を開く", "termuxWhySetup": "Termux はまだ Parallel 用に設定されていません。1 ステップで接続できます。", "fcDone": "接続済み"}, "hi": {"fcTitle": "Termux जोड़ें", "fcBody": "एक चरण। Parallel सेटअप लाइन कॉपी करता है, Android से Termux को कमांड भेजने की अनुमति माँगता है और Termux खोलता है। वहाँ देर तक दबाएँ, Paste पर टैप करें और Enter दबाएँ। Termux आपको वापस लाता है और Parallel अपने आप जुड़ जाता है।", "fcGo": "कॉपी करें और Termux खोलें", "fcShowLine": "सेटअप लाइन दिखाएँ", "fcLineWhat": "यह ~/.termux/termux.properties में allow-external-apps चालू करती है, Termux सेटिंग दोबारा लोड करती है और Parallel फिर खोलती है। इसे दोबारा चलाना सुरक्षित है।", "fcWaiting": "Termux का इंतज़ार है। वहाँ लाइन पेस्ट करें और Enter दबाएँ।", "fcChecking": "Termux से जुड़ रहा है।", "fcPermission": "Android ने अभी Parallel को Termux को कमांड भेजने की अनुमति नहीं दी है।", "fcAllow": "अनुमति दें", "fcNoAnswer": "Termux ने अभी जवाब नहीं दिया। Termux एक बार खोलें, फिर दोबारा जाँचें पर टैप करें।", "fcMissing": "Termux इंस्टॉल नहीं है। इसे F-Droid से लें, एक बार खोलें, फिर लौटें।", "fcOpenTermux": "Termux खोलें", "termuxWhySetup": "Termux अभी Parallel के लिए सेट नहीं है। एक चरण में यह जुड़ जाता है।", "fcDone": "जुड़ा"}, "es": {"fcTitle": "Conectar Termux", "fcBody": "Un solo paso. Parallel copia una línea de configuración, pide a Android permiso para enviar comandos a Termux y abre Termux. Allí mantén pulsado, toca Pegar y pulsa Intro. Termux te devuelve aquí y Parallel se conecta solo.", "fcGo": "Copiar y abrir Termux", "fcShowLine": "Mostrar la línea de configuración", "fcLineWhat": "Activa allow-external-apps en ~/.termux/termux.properties, recarga los ajustes de Termux y vuelve a abrir Parallel. Ejecutarla otra vez es seguro.", "fcWaiting": "Esperando a Termux. Pega la línea allí y pulsa Intro.", "fcChecking": "Conectando con Termux.", "fcPermission": "Android aún no permite que Parallel envíe comandos a Termux.", "fcAllow": "Permitir", "fcNoAnswer": "Termux aún no ha respondido. Abre Termux una vez y luego toca Comprobar de nuevo.", "fcMissing": "Termux no está instalado. Consíguelo en F-Droid, ábrelo una vez y vuelve.", "fcOpenTermux": "Abrir Termux", "termuxWhySetup": "Termux aún no está configurado para Parallel. Un paso lo conecta.", "fcDone": "Conectado"}, "fr": {"fcTitle": "Connecter Termux", "fcBody": "Une seule étape. Parallel copie une ligne de configuration, demande à Android l'autorisation d'envoyer des commandes à Termux et ouvre Termux. Là, appuyez longuement, touchez Coller puis Entrée. Termux vous ramène ici et Parallel se connecte tout seul.", "fcGo": "Copier et ouvrir Termux", "fcShowLine": "Afficher la ligne de configuration", "fcLineWhat": "Elle active allow-external-apps dans ~/.termux/termux.properties, recharge les réglages de Termux et rouvre Parallel. La relancer est sans risque.", "fcWaiting": "En attente de Termux. Collez la ligne et appuyez sur Entrée.", "fcChecking": "Connexion à Termux.", "fcPermission": "Android n'autorise pas encore Parallel à envoyer des commandes à Termux.", "fcAllow": "Autoriser", "fcNoAnswer": "Termux n'a pas encore répondu. Ouvrez Termux une fois, puis touchez Vérifier à nouveau.", "fcMissing": "Termux n'est pas installé. Installez-le depuis F-Droid, ouvrez-le une fois, puis revenez.", "fcOpenTermux": "Ouvrir Termux", "termuxWhySetup": "Termux n'est pas encore configuré pour Parallel. Une étape suffit.", "fcDone": "Connecté"}};
 Object.keys(FC_I18N).forEach(function (l) { EXTRA[l] = Object.assign(EXTRA[l] || {}, FC_I18N[l]); });
 let firstConn = { on: false, step: "", tries: 0, poll: 0 };
 function termuxLinkedNow() {
@@ -2731,7 +2785,7 @@ function privacyPage() {
     + '</div>';
 }
 function aboutPage() {
-  return '<div class="about-screen"><div class="aboutlogo">' + meridianMark() + '<span class="logoword">Parallel</span></div><p class="verpill" id="appversion">' + esc(appVersion()) + '</p><article class="studio-card"><h2><span class="studio-ico" aria-hidden="true">i</span> About Parallel</h2><h3>Deep Termux integration</h3><p>' + esc(t("aboutBlurb")) + '</p><h3><span class="studio-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span> Offline on this phone <span class="localpill">Local only</span></h3><p>' + esc(t("aboutReadings")) + '</p><h3><span class="studio-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="3"/><path d="M11 14h10M17 14v3M20 14v2"/></svg></span> Local key security</h3><p>A key you save is encrypted with the Android Keystore on this phone. It is sent only when you press Plan.</p><div class="aboutrow"><button class="aboutbtn" type="button" data-open="mailto:Pozun.alen96@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>' + esc(t("contactSupport")) + '</button></div></article><hr class="copyrule"><p class="copyfoot">© 2026 Alen Požun (kukirin-ui). Open source under the MIT licence.<br>Source code, issues, and contributions: github.com/kukirin-ui/Meridian</p></div>';
+  return '<div class="about-screen"><div class="aboutlogo">' + meridianMark() + '<span class="logoword">Parallel</span></div><p class="verpill" id="appversion">' + esc(appVersion()) + '</p><article class="studio-card"><h2><span class="studio-ico" aria-hidden="true">i</span> About Parallel</h2><h3>Deep Termux integration</h3><p>' + esc(t("aboutBlurb")) + '</p><h3><span class="studio-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span> Offline on this phone <span class="localpill">Local only</span></h3><p>' + esc(t("aboutReadings")) + '</p><h3><span class="studio-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="3"/><path d="M11 14h10M17 14v3M20 14v2"/></svg></span> Local key security</h3><p>A key you save is encrypted with the Android Keystore on this phone. It is sent only when you press Plan.</p><div class="aboutrow"><button class="aboutbtn" type="button" data-open="mailto:kalyx.solutions@proton.me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg>' + esc(t("contactSupport")) + '</button></div></article><hr class="copyrule"><p class="copyfoot">© 2026 Alen Požun (kukirin-ui). Open source under the MIT licence.<br>Source code, issues, and contributions: github.com/kukirin-ui/Meridian</p></div>';
 }
 function seg(key, opts) {
   let html = '<div class="seg">';
@@ -2750,7 +2804,7 @@ function settingsPage() {
   let html = '<div class="stack"><article class="plate stack"><b>' + esc(t("look")) + '</b>';
   html += '<div class="setrow"><div class="k">' + esc(t("theme")) + '</div>' + seg("theme", [["system", t("themeSystem")], ["dark", t("themeDark")], ["light", t("themeLight")], ["oled", t("themeOled")]]) + '</div>';
   html += '<div class="setrow"><div class="k">' + esc(t("accent")) + '</div><div class="accentrow">';
-  [["cyan", "#00D4FF"], ["mint", "#34d399"], ["amber", "#c4a46a"], ["violet", "#a78bfa"], ["rose", "#fb7185"], ["pink", "#3B9EFF"]].forEach(function (a) {
+  [["cyan", "#00D4FF"], ["mint", "#34d399"], ["amber", "#c4a46a"], ["violet", "#a78bfa"], ["rose", "#fb7185"], ["copper", "#E07A3D"]].forEach(function (a) {
     html += '<button class="swatch' + (prefs.accent === a[0] ? " on" : "") + '" type="button" data-accent="' + a[0] + '" style="--sw:' + a[1] + '" aria-label="' + a[0] + '"></button>';
   });
   html += '</div></div>';
@@ -4455,7 +4509,7 @@ function tierCard(role, name, price, keeps, action, klass) {
   return '<article class="tiercard' + (klass ? " " + klass : "") + '"><div class="tierhead"><div><p class="priceem">' + esc(role) + '</p><h2>' + esc(name) + '</h2></div><p class="tierprice">' + esc(price) + '</p></div>' + checkList(keeps) + (action || "") + '</article>';
 }
 const REPO_URL = "https://github.com/kukirin-ui/Meridian";
-const SUPPORT_MAIL = "mailto:Pozun.alen96@gmail.com?subject=Parallel%20support";
+const SUPPORT_MAIL = "mailto:kalyx.solutions@proton.me?subject=Parallel%20support";
 function supportCard() {
   let html = '<article class="tiercard support" id="support"><div class="tierhead"><div><p class="priceem">Open source</p><h2>Support Parallel</h2></div><p class="tierprice">MIT</p></div>';
   html += '<p class="muted">Parallel is open source under the MIT licence. Everything you start yourself is free with no account. Premium unlocks the Scheduler and Client mode. A donation also keeps development going.</p>';
@@ -6123,7 +6177,7 @@ function openSheet(kind) {
       body += '<button class="ghost' + (prefs.theme === o[0] ? " on" : "") + '" type="button" data-pref="theme" data-val="' + o[0] + '">' + o[1] + '</button>';
     });
     body += '</div></div><div class="setrow"><div class="k">Accent</div><div class="accentrow">';
-    [["cyan", "#00D4FF"], ["mint", "#34d399"], ["amber", "#c4a46a"], ["violet", "#a78bfa"], ["rose", "#fb7185"], ["pink", "#3B9EFF"]].forEach(function (a) {
+    [["cyan", "#00D4FF"], ["mint", "#34d399"], ["amber", "#c4a46a"], ["violet", "#a78bfa"], ["rose", "#fb7185"], ["copper", "#E07A3D"]].forEach(function (a) {
       body += '<button class="swatch' + (prefs.accent === a[0] ? " on" : "") + '" type="button" data-accent="' + a[0] + '" style="--sw:' + a[1] + '" aria-label="' + a[0] + '"></button>';
     });
     body += '</div></div>';
@@ -6151,7 +6205,7 @@ function openSheet(kind) {
     goNav({ view: "tools", more: "fixes", openCmd: "" });
   };
   const mail = document.getElementById("sheetmail");
-  if (mail) mail.onclick = function () { try { MeridianPhone.open("mailto:Pozun.alen96@gmail.com"); } catch (e) {} };
+  if (mail) mail.onclick = function () { try { MeridianPhone.open("mailto:kalyx.solutions@proton.me"); } catch (e) {} };
   const again = document.getElementById("sheetintro");
   if (again) again.onclick = function () { el.hidden = true; introIx = 0; showIntro(true); };
   const cont = document.getElementById("sheetcontinue");

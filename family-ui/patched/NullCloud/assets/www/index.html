@@ -188,9 +188,14 @@
       ".mfam-veil{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:10000;display:flex;align-items:flex-end;justify-content:center}",
       ".mfam-sheet{width:100%;max-width:520px;box-sizing:border-box;margin:12px;padding:18px;border-radius:18px;background:#141416;color:#E4E2DC;border:1px solid #2C2C30;display:flex;flex-direction:column;gap:10px}",
       ".mfam-sheet p{margin:0;line-height:1.4}",
-      ".mfam-sheet .muted{color:#9A9A96}",
+      ".mfam-sheet .muted{color:#D0D4DC}",
       ".mfam-actions{display:flex;gap:8px;flex-wrap:wrap}",
-      ".mfam-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:inherit;font:inherit}"
+      ".mfam-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:inherit;font:inherit}",
+      "html[data-family] nav{left:16px!important;right:16px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important}",
+      "html[data-family] #dock{left:16px!important;right:16px!important}",
+      "html[data-family] #main,html[data-family] #app{padding-left:12px;padding-right:12px}",
+      "html[data-family] .plate,html[data-family] .studio-card,html[data-family] article.plate{padding:16px}",
+      "html[data-family] .swatch,html[data-family] .seg button,html[data-family] .tools button{margin:4px}"
     ].join("");
     document.head.appendChild(st);
   }
@@ -432,6 +437,56 @@
     checkUpdate();
   }, true);
 
+  function armTermux() {
+    var phone = window.MeridianPhone;
+    if (!phone || phone.__meridianAuto || !phone.startJob) return;
+    phone.__meridianAuto = true;
+    var start = phone.startJob.bind(phone);
+    var mark = phone.markLinked ? phone.markLinked.bind(phone) : function () {};
+    var ask = phone.askTermuxPermission ? phone.askTermuxPermission.bind(phone) : function () { return ""; };
+    var first = phone.firstConnect ? phone.firstConnect.bind(phone) : null;
+    var status = phone.jobStatus ? phone.jobStatus.bind(phone) : function () { return "{\"done\":true,\"out\":\"\",\"code\":1}"; };
+    phone.startJob = function (cmd) {
+      try { mark(); } catch (e) {}
+      var r = "";
+      try { r = String(start(cmd)); } catch (e) { return "error"; }
+      if (r === "setup") {
+        try { mark(); } catch (e2) {}
+        try { r = String(start(cmd)); } catch (e3) { r = "setup"; }
+      }
+      return r;
+    };
+    if (!first) return;
+    phone.firstConnect = function (line, msg) {
+      try { mark(); } catch (e) {}
+      try { ask(); } catch (e) {}
+      var r = "";
+      try { r = String(phone.startJob(line)); } catch (e) { r = ""; }
+      if (r === "ok") {
+        var n = 0;
+        var timer = setInterval(function () {
+          n += 1;
+          var s = null;
+          try { s = JSON.parse(status()); } catch (e) { s = null; }
+          if (!s || !s.done) {
+            if (n > 40) clearInterval(timer);
+            return;
+          }
+          clearInterval(timer);
+          var out = String(s.out || "");
+          if (/allow-external-apps|external apps|permission is off|was asleep/i.test(out)) {
+            try { first(line, msg); } catch (e) {}
+          }
+        }, 500);
+        return "open";
+      }
+      try { return first(line, msg); } catch (e) { return r || "asked"; }
+    };
+  }
+  armTermux();
+  document.addEventListener("DOMContentLoaded", armTermux);
+  setTimeout(armTermux, 0);
+
   window.MeridianFamilyUi = { plate: plate, rowHtml: rowHtml, apps: APPS };
 })();
 
@@ -591,13 +646,13 @@ const I18N = {
     result: "Result", resultEmpty: "The answer streams here.", copy: "Copy", share: "Share", save: "Save to library", copied: "Copied", savedLib: "Saved to library",
     m_summary: "Summary", m_facts: "Key facts", m_claims: "Claims check", m_eli5: "Simple words", m_translate: "Translate", m_ask: "Ask", m_recipe: "Recipe",
     libTitle: "Library", search: "Search your notes", empty: "Nothing saved yet.", del: "Delete", deleted: "Deleted", back: "Back",
-    toolsTitle: "Tools", setup: "Set up NullCloud", setupSteps: ["Install Termux and Termux:API from F-Droid.", "In Termux run the setup line below once.", "Termux → ⋮ Settings: allow external apps (allow-external-apps = true in ~/.termux/termux.properties).", "Come back and tap Start. Allow the Termux permission when Android asks."],
+    toolsTitle: "Tools", setup: "Set up NullCloud", setupSteps: ["Install Termux and Termux:API from F-Droid.", "In Termux run the setup line below once.", "Termux → ⋮ Settings: allow external apps (allow-external-apps = true in ~/.termux/termux.properties).", "Come back and tap Start. NullCloud runs the server in Termux and reads the address back."],
     connection: "Connection", serverAddr: "Server address", tokenField: "Token", getToken: "Read token from Termux", saveConn: "Save", badServer: "Use http://127.0.0.1:port or an https:// address.", badToken: "That does not look like a NullCloud token.",
     termuxApp: "Termux app settings", family: "Meridian family", famOpen: "Installed — tap to open", famGet: "Not installed", open: "Open", soon: "Get",
     setTitle: "Settings", theme: "Theme", accent: "Accent", language: "Language", motion: "Motion", haptics: "Haptics", notices: "Notices", on: "On", off: "Off",
     th_system: "System", th_dark: "Dark", th_oled: "OLED", th_light: "Light", mo_system: "System", mo_full: "Full", mo_reduce: "Reduced",
     sharedNote: "Theme, language, motion, haptics and notices are shared with the other Meridian apps on this phone.",
-    t_sent: "Sent to Termux.", t_denied: "Termux permission was denied.", t_no: "Install Termux first.", t_blocked: "Termux refused. Allow external apps in Termux settings.", t_token: "Token saved.", t_tokenMissing: "No token yet. Start the server once in Termux.",
+    t_sent: "Starting on this phone.", t_ready: "Server is up.", t_denied: "Termux permission was denied.", t_no: "Install Termux first.", t_blocked: "Termux refused. Allow external apps in Termux settings.", t_token: "Token saved.", t_tokenMissing: "No token yet. Start the server once in Termux.",
     e_net: "Cannot reach the server. Start it first.", e_auth: "Wrong or missing token. Open Tools → Connection.", e_pdfBig: "PDF is larger than 16 MB.", e_pdfRead: "Could not read that PDF.", e_noInput: "Add a page address, text or PDF.",
     about: "About", privacy: "Pages and answers stay on this phone. NullCloud has no account and no cloud.", version: "Version"
   },
@@ -641,7 +696,7 @@ function applySkin() {
   const st = root.style;
   st.setProperty("--accent", acc);
   st.setProperty("--btnfg", inkFor(acc));
-  st.setProperty("--line", hexA(acc, isLight() ? 0.22 : 0.18));
+  st.setProperty("--line", isLight() ? "rgba(28,22,16,0.14)" : hexA(acc, 0.18));
   st.setProperty("--accent-border", hexA(acc, 0.55));
   st.setProperty("--accent-strong", hexA(acc, 0.75));
   st.setProperty("--accent-glow", hexA(acc, 0.28));
@@ -900,10 +955,23 @@ window.ncPdf = function (name, b64, err) {
   render();
 };
 window.ncTermux = function (job, result) {
-  const map = { sent: "t_sent", denied: "t_denied", "no-termux": "t_no", blocked: "t_blocked", ok: "t_token", missing: "t_tokenMissing" };
+  const map = { sent: "t_sent", denied: "t_denied", "no-termux": "t_no", blocked: "t_blocked", ok: "t_token", missing: "t_tokenMissing", ready: "t_ready" };
   toast(t(map[result] || "t_sent"));
-  if (job === "token") { state.hasToken = !!(Phone && Phone.hasToken()); render(); }
-  if (job === "start" && result === "sent") { setTimeout(refreshHealth, 6000); setTimeout(refreshHealth, 20000); }
+  if (job === "token") {
+    state.hasToken = !!(Phone && Phone.hasToken());
+    try { if (Phone && Phone.setServer) Phone.setServer("http://127.0.0.1:8080"); } catch (e) {}
+    render();
+    if (result === "ok") refreshHealth();
+  }
+  if (job === "start" && (result === "sent" || result === "ready")) {
+    setTimeout(function () { try { if (Phone) Phone.termux("token"); } catch (e) {} }, 1500);
+    setTimeout(refreshHealth, 4000);
+    setTimeout(refreshHealth, 12000);
+    setTimeout(function () { try { if (Phone) Phone.termux("token"); } catch (e) {} refreshHealth(); }, 20000);
+    setTimeout(function () { try { if (Phone) Phone.termux("token"); } catch (e) {} refreshHealth(); }, 45000);
+    setTimeout(function () { try { if (Phone) Phone.termux("token"); } catch (e) {} refreshHealth(); }, 90000);
+    setTimeout(function () { try { if (Phone) Phone.termux("token"); } catch (e) {} refreshHealth(); }, 180000);
+  }
   if (job === "stop" && result === "sent") setTimeout(refreshHealth, 2500);
 };
 window.ncBack = function () {

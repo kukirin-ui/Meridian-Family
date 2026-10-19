@@ -73,9 +73,14 @@
       ".mfam-veil{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:10000;display:flex;align-items:flex-end;justify-content:center}",
       ".mfam-sheet{width:100%;max-width:520px;box-sizing:border-box;margin:12px;padding:18px;border-radius:18px;background:#141416;color:#E4E2DC;border:1px solid #2C2C30;display:flex;flex-direction:column;gap:10px}",
       ".mfam-sheet p{margin:0;line-height:1.4}",
-      ".mfam-sheet .muted{color:#9A9A96}",
+      ".mfam-sheet .muted{color:#D0D4DC}",
       ".mfam-actions{display:flex;gap:8px;flex-wrap:wrap}",
-      ".mfam-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:inherit;font:inherit}"
+      ".mfam-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:inherit;font:inherit}",
+      "html[data-family] nav{left:16px!important;right:16px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important}",
+      "html[data-family] #dock{left:16px!important;right:16px!important}",
+      "html[data-family] #main,html[data-family] #app{padding-left:12px;padding-right:12px}",
+      "html[data-family] .plate,html[data-family] .studio-card,html[data-family] article.plate{padding:16px}",
+      "html[data-family] .swatch,html[data-family] .seg button,html[data-family] .tools button{margin:4px}"
     ].join("");
     document.head.appendChild(st);
   }
@@ -316,6 +321,56 @@
     ev.stopPropagation();
     checkUpdate();
   }, true);
+
+  function armTermux() {
+    var phone = window.MeridianPhone;
+    if (!phone || phone.__meridianAuto || !phone.startJob) return;
+    phone.__meridianAuto = true;
+    var start = phone.startJob.bind(phone);
+    var mark = phone.markLinked ? phone.markLinked.bind(phone) : function () {};
+    var ask = phone.askTermuxPermission ? phone.askTermuxPermission.bind(phone) : function () { return ""; };
+    var first = phone.firstConnect ? phone.firstConnect.bind(phone) : null;
+    var status = phone.jobStatus ? phone.jobStatus.bind(phone) : function () { return "{\"done\":true,\"out\":\"\",\"code\":1}"; };
+    phone.startJob = function (cmd) {
+      try { mark(); } catch (e) {}
+      var r = "";
+      try { r = String(start(cmd)); } catch (e) { return "error"; }
+      if (r === "setup") {
+        try { mark(); } catch (e2) {}
+        try { r = String(start(cmd)); } catch (e3) { r = "setup"; }
+      }
+      return r;
+    };
+    if (!first) return;
+    phone.firstConnect = function (line, msg) {
+      try { mark(); } catch (e) {}
+      try { ask(); } catch (e) {}
+      var r = "";
+      try { r = String(phone.startJob(line)); } catch (e) { r = ""; }
+      if (r === "ok") {
+        var n = 0;
+        var timer = setInterval(function () {
+          n += 1;
+          var s = null;
+          try { s = JSON.parse(status()); } catch (e) { s = null; }
+          if (!s || !s.done) {
+            if (n > 40) clearInterval(timer);
+            return;
+          }
+          clearInterval(timer);
+          var out = String(s.out || "");
+          if (/allow-external-apps|external apps|permission is off|was asleep/i.test(out)) {
+            try { first(line, msg); } catch (e) {}
+          }
+        }, 500);
+        return "open";
+      }
+      try { return first(line, msg); } catch (e) { return r || "asked"; }
+    };
+  }
+  armTermux();
+  document.addEventListener("DOMContentLoaded", armTermux);
+  setTimeout(armTermux, 0);
 
   window.MeridianFamilyUi = { plate: plate, rowHtml: rowHtml, apps: APPS };
 })();

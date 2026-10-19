@@ -6,10 +6,10 @@
       "package": "com.meridian.core",
       "name": "Meridian Core",
       "accent": "#C5CAD3",
-      "versionName": "1.3.0",
-      "versionCode": 4,
-      "size": 12545963,
-      "sha256": "32cf65c2b83513a6e83484dcb60c8ce95455dd307320c616183e23c538667ada",
+      "versionName": "1.4.0",
+      "versionCode": 5,
+      "size": 34771415,
+      "sha256": "f02e9c321e12a0d5fb17011654910893c07454209998487cc5c355fe397d836d",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianCore.apk",
       "changelog": "Wireless debugging elevation, shared models and shared settings.",
       "purpose": "Wireless debugging and shared family settings"
@@ -22,7 +22,7 @@
       "versionName": "1.4.0",
       "versionCode": 8,
       "size": 1062576,
-      "sha256": "0a58f110086a962e6adf8e3cf19ec07f2884a20860d0ec81906f5987d0c9cd6d",
+      "sha256": "65a1e128ff033da9ce2a1c827a415b274bfe9235058bc78a9a589869586196bc",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianGaming.apk",
       "changelog": "Phone monitoring, tuning and the Meridian family row.",
       "purpose": "Phone monitoring and game tuning"
@@ -35,7 +35,7 @@
       "versionName": "1.1.6",
       "versionCode": 8,
       "size": 612825,
-      "sha256": "edb0fcbfa1025fe28393e6025ff93a6e503b37f08a53ef90ccd7bfd230fb5a15",
+      "sha256": "3a706ad9d28c3eca45d22c0f2d167eaff619a6916043f7efd3373a0fb9fb3a8a",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/Parallel.apk",
       "changelog": "Termux workstation. Shared family settings. Core install card when Core is missing.",
       "purpose": "Builds, files, and scheduled work"
@@ -48,7 +48,7 @@
       "versionName": "1.5.0",
       "versionCode": 7,
       "size": 5402063,
-      "sha256": "ad1ce19273154e2ca24e73765d93412cf300acf6a138e8dabcdd1cbfa4479d29",
+      "sha256": "01d8492e99b14024ae8485a378ee01333e038533796e51fcb8e702495bbed903",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianChat.apk",
       "changelog": "Local and online chat. Models can be shared through Core.",
       "purpose": "Local and online chat"
@@ -61,7 +61,7 @@
       "versionName": "1.0.4",
       "versionCode": 5,
       "size": 50034,
-      "sha256": "8eb29b53511ddba7ff89e475f9f3cbb02ff675ce589659397e7696423ca110bb",
+      "sha256": "f1028160b172740dfc3cf23653df607774c9b02ec6c835b6d85968fe5f8c03ca",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/NullCloud.apk",
       "changelog": "On-device reading. Summaries stay on this phone.",
       "purpose": "On-device reading"
