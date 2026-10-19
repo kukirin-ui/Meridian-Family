@@ -8,8 +8,8 @@
       "accent": "#C5CAD3",
       "versionName": "1.4.0",
       "versionCode": 5,
-      "size": 34771415,
-      "sha256": "f02e9c321e12a0d5fb17011654910893c07454209998487cc5c355fe397d836d",
+      "size": 34016210,
+      "sha256": "ba3474c5a15495935b7257288b6ae13aa7bbc8dce66351f3d96f73acf1aff549",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianCore.apk",
       "changelog": "Wireless debugging elevation, shared models and shared settings.",
       "purpose": "Wireless debugging and shared family settings"
@@ -22,9 +22,9 @@
       "versionName": "1.4.0",
       "versionCode": 8,
       "size": 1062576,
-      "sha256": "65a1e128ff033da9ce2a1c827a415b274bfe9235058bc78a9a589869586196bc",
+      "sha256": "9375fad5d50f200702ebb1fa226cb830a7fd02b605ca407a21a0f8cc5dedf0fb",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianGaming.apk",
-      "changelog": "Phone monitoring, tuning and the Meridian family row.",
+      "changelog": "Phone monitoring and tuning. The shell now opens its own screen instead of stopping on launch.",
       "purpose": "Phone monitoring and game tuning"
     },
     {
@@ -35,9 +35,9 @@
       "versionName": "1.1.6",
       "versionCode": 8,
       "size": 612825,
-      "sha256": "3a706ad9d28c3eca45d22c0f2d167eaff619a6916043f7efd3373a0fb9fb3a8a",
+      "sha256": "2505dfb108bf6f14f5a2cb541170d730de7f63311427048d2c620345e439bb66",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/Parallel.apk",
-      "changelog": "Termux workstation. Shared family settings. Core install card when Core is missing.",
+      "changelog": "Termux workstation. The shell now opens its own screen instead of stopping on launch.",
       "purpose": "Builds, files, and scheduled work"
     },
     {
@@ -48,9 +48,9 @@
       "versionName": "1.5.0",
       "versionCode": 7,
       "size": 5402063,
-      "sha256": "01d8492e99b14024ae8485a378ee01333e038533796e51fcb8e702495bbed903",
+      "sha256": "dd7e74218cd792fd95898ebc2e444d08e776602d5970818f9ae8537f9fb01c90",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianChat.apk",
-      "changelog": "Local and online chat. Models can be shared through Core.",
+      "changelog": "Local and online chat. The shell now opens its own screen instead of stopping on launch.",
       "purpose": "Local and online chat"
     },
     {
@@ -61,7 +61,7 @@
       "versionName": "1.0.4",
       "versionCode": 5,
       "size": 50034,
-      "sha256": "f1028160b172740dfc3cf23653df607774c9b02ec6c835b6d85968fe5f8c03ca",
+      "sha256": "f20cf0f7c890a795069091876be7270502aa32daf4e5097836363fe6e5fe519d",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/NullCloud.apk",
       "changelog": "On-device reading. Summaries stay on this phone.",
       "purpose": "On-device reading"
