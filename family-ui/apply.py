@@ -42,10 +42,9 @@ INSTALL_NEW = (
 ELEV_OLD_START = "<article class=\"plate stack\" id=\"elevcard\">"
 ELEV_NEW = (
     "<article class=\"plate stack\" id=\"elevcard\"><p class=\"sec\">Wireless debugging</p>"
-    "<p class=\"muted\">Meridian Core keeps the wireless debugging connection. When Core is connected, "
-    "system Wireless debugging shows Meridian as connected, with the address on Core's home screen. "
-    "Pair and reconnect there. This screen does not ask for the code again.</p>"
-    "<button class=\"ghost\" type=\"button\" data-fam-pkg=\"com.meridian.core\">Meridian Core</button></article>"
+    "<p class=\"muted\">Wireless debugging stays in Meridian Core, a separate app. "
+    "Connect that link when Gaming should use elevated actions. Gaming does not become Core.</p>"
+    "<button class=\"ghost\" type=\"button\" data-fam-pkg=\"com.meridian.core\" data-fam-act=\"open\">Open Core</button></article>"
 )
 
 PARALLEL_PAGE_OLD = '''function parallelPage() {

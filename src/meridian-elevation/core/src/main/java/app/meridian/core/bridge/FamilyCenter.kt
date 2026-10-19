@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.meridian.core.BuildConfig
 import app.meridian.core.R
+import app.meridian.core.family.FamilyLink
 import app.meridian.core.install.InstallStatusReceiver
 import app.meridian.core.update.ReleasePolicy
 import org.json.JSONObject
@@ -25,8 +26,9 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Manual family downloads and the manual update check.
- * Nothing here runs until the user taps Download, Open, or Check for updates.
+ * Installs the other Meridian apps as their own packages, then links them on request.
+ * A link shares settings. It does not pull that app's screens into this one.
+ * Nothing here runs until the user taps Download, Connect, Open, or Check for updates.
  */
 object FamilyCenter {
     const val CATALOG_URL =
@@ -34,12 +36,13 @@ object FamilyCenter {
     const val EXTRA_PACKAGE = "app.meridian.core.extra.PACKAGE"
     private const val ACTION_STATUS = "app.meridian.core.INSTALL_STATUS"
 
-    enum class Phase { DOWNLOAD, DOWNLOADING, VERIFYING, INSTALLING, OPEN, ERROR }
+    enum class Phase { DOWNLOAD, DOWNLOADING, VERIFYING, INSTALLING, INSTALLED, CONNECTED, ERROR }
 
     data class Entry(
         val id: String,
         val packageName: String,
         val name: String,
+        val purpose: String,
         val accent: Long,
         val versionName: String,
         val versionCode: Int,
@@ -97,6 +100,39 @@ object FamilyCenter {
                 catalog = fresh
                 main.post { publishRows() }
             }
+        }
+    }
+
+    /** Records a link to another installed app and turns shared settings on for it. */
+    fun connect(packageName: String) {
+        val ctx = app ?: return
+        if (FamilyLink.prefKey(packageName) == null) return
+        if (!isInstalled(ctx, packageName)) return
+        if (ctx.packageManager.getLaunchIntentForPackage(packageName) == null) {
+            setRow(packageName, Phase.ERROR, 0f, text(R.string.fam_no_screen))
+            return
+        }
+        writeLink(packageName, true)
+        publishRows()
+        CoreRuntime.refreshConnectedApps()
+    }
+
+    /** Drops the link. The other app stays installed. */
+    fun disconnectLink(packageName: String) {
+        writeLink(packageName, false)
+        publishRows()
+        CoreRuntime.refreshConnectedApps()
+    }
+
+    /** Names of other family apps that are installed and explicitly linked. */
+    fun linkedNames(): List<String> {
+        val ctx = app ?: return emptyList()
+        return catalog.mapNotNull { entry ->
+            if (entry.packageName == BuildConfig.APPLICATION_ID) return@mapNotNull null
+            if (!FamilyLink.sharedStateActive(isInstalled(ctx, entry.packageName), isLinked(entry.packageName))) {
+                return@mapNotNull null
+            }
+            entry.name
         }
     }
 
@@ -226,7 +262,7 @@ object FamilyCenter {
             main.post {
                 publishRows()
                 if (updateOffer?.entry?.packageName == pkg) {
-                    updateOffer = updateOffer?.copy(phase = Phase.OPEN, detail = text(R.string.fam_installed_done))
+                    updateOffer = updateOffer?.copy(phase = Phase.INSTALLED, detail = text(R.string.fam_installed_done))
                 }
             }
             return
@@ -336,22 +372,47 @@ object FamilyCenter {
 
     private fun publishRows() {
         val ctx = app
-        val installed = catalog.filter { it.packageName != BuildConfig.APPLICATION_ID }
-        rows = installed.map { entry ->
+        val others = catalog.filter { it.packageName != BuildConfig.APPLICATION_ID }
+        rows = others.map { entry ->
             val existing = rows.find { it.entry.packageName == entry.packageName }
             val onDevice = ctx != null && isInstalled(ctx, entry.packageName)
+            if (!onDevice && isLinked(entry.packageName)) writeLink(entry.packageName, false)
+            val linked = onDevice && isLinked(entry.packageName)
+            val busy = existing != null &&
+                existing.phase != Phase.INSTALLED &&
+                existing.phase != Phase.CONNECTED &&
+                existing.phase != Phase.DOWNLOAD &&
+                existing.phase != Phase.ERROR
             val phase = when {
-                existing != null && existing.phase != Phase.OPEN && existing.phase != Phase.DOWNLOAD -> existing.phase
-                onDevice -> Phase.OPEN
-                else -> Phase.DOWNLOAD
+                busy -> existing!!.phase
+                !onDevice -> Phase.DOWNLOAD
+                FamilyLink.sharedStateActive(true, linked) -> Phase.CONNECTED
+                else -> Phase.INSTALLED
             }
             Row(
                 entry = entry,
                 phase = phase,
-                progress = existing?.progress ?: 0f,
-                detail = if (phase == Phase.OPEN || phase == Phase.DOWNLOAD) "" else existing?.detail.orEmpty()
+                progress = if (busy) existing?.progress ?: 0f else 0f,
+                detail = if (phase == Phase.ERROR) existing?.detail.orEmpty() else ""
             )
         }
+    }
+
+    private fun isLinked(packageName: String): Boolean {
+        val key = FamilyLink.prefKey(packageName) ?: return false
+        return try {
+            JSONObject(CoreRuntime.prefs().json()).optBoolean(key, false)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun writeLink(packageName: String, on: Boolean) {
+        val key = FamilyLink.prefKey(packageName) ?: return
+        val prefs = CoreRuntime.prefs()
+        val o = JSONObject(prefs.json())
+        o.put(key, on)
+        prefs.put(o.toString(), System.currentTimeMillis())
     }
 
     private fun isInstalled(ctx: Context, packageName: String): Boolean {
@@ -401,6 +462,7 @@ object FamilyCenter {
                     id = o.optString("id"),
                     packageName = o.getString("package"),
                     name = o.getString("name"),
+                    purpose = o.optString("purpose"),
                     accent = color,
                     versionName = o.optString("versionName"),
                     versionCode = o.optInt("versionCode"),

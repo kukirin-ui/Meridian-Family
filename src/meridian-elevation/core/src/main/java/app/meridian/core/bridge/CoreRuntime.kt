@@ -2,7 +2,6 @@ package app.meridian.core.bridge
 
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -167,24 +166,8 @@ object CoreRuntime {
     }
 
     fun refreshConnectedApps() {
-        val ctx = app ?: return
-        val family = listOf(
-            "com.meridian.shell.gaming" to "Meridian Gaming",
-            "com.meridian.parallel" to "Parallel",
-            "com.meridian.parallel.private" to "Parallel Private",
-            "com.meridian.chat" to "Meridian Chat",
-            "com.meridian.chat.private" to "Meridian Chat Private",
-            "com.meridian.nullcloud" to "NullCloud"
-        )
-        val pm = ctx.packageManager
-        val found = family.mapNotNull { (pkg, label) ->
-            try {
-                pm.getPackageInfo(pkg, 0)
-                label
-            } catch (_: PackageManager.NameNotFoundException) {
-                null
-            }
-        }
+        if (app == null) return
+        val found = FamilyCenter.linkedNames()
         main.post {
             CoreState.connectedApps.clear()
             CoreState.connectedApps.addAll(found)

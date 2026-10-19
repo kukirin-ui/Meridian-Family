@@ -192,39 +192,59 @@ private fun FamilyRow(row: FamilyCenter.Row) {
         FamilyCenter.Phase.DOWNLOADING -> stringResource(R.string.fam_downloading)
         FamilyCenter.Phase.VERIFYING -> stringResource(R.string.fam_verifying)
         FamilyCenter.Phase.INSTALLING -> stringResource(R.string.fam_installing)
-        FamilyCenter.Phase.OPEN -> stringResource(R.string.fam_open)
+        FamilyCenter.Phase.INSTALLED -> stringResource(R.string.fam_connect)
+        FamilyCenter.Phase.CONNECTED -> stringResource(R.string.fam_disconnect_link)
         FamilyCenter.Phase.ERROR -> stringResource(R.string.fam_retry)
     }
     val subtitle = when (row.phase) {
-        FamilyCenter.Phase.OPEN -> stringResource(R.string.fam_installed)
+        FamilyCenter.Phase.INSTALLED -> stringResource(R.string.fam_separate)
+        FamilyCenter.Phase.CONNECTED -> stringResource(R.string.fam_linked)
         FamilyCenter.Phase.DOWNLOAD -> stringResource(R.string.fam_not_installed)
         FamilyCenter.Phase.DOWNLOADING -> stringResource(R.string.fam_percent, (row.progress * 100).toInt())
         FamilyCenter.Phase.VERIFYING -> stringResource(R.string.fam_checking_hash)
         FamilyCenter.Phase.INSTALLING -> stringResource(R.string.fam_opening_installer)
         FamilyCenter.Phase.ERROR -> row.detail.ifBlank { stringResource(R.string.fam_failed) }
     }
+    val canOpen = row.phase == FamilyCenter.Phase.INSTALLED || row.phase == FamilyCenter.Phase.CONNECTED
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(row.entry.name, style = MaterialTheme.typography.bodyLarge, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (row.entry.purpose.isNotBlank()) {
+                    Text(
+                        row.entry.purpose,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(12.dp))
-            TextButton(
-                onClick = {
-                    when (row.phase) {
-                        FamilyCenter.Phase.OPEN -> FamilyCenter.open(row.entry.packageName)
-                        FamilyCenter.Phase.DOWNLOADING,
-                        FamilyCenter.Phase.VERIFYING,
-                        FamilyCenter.Phase.INSTALLING -> Unit
-                        FamilyCenter.Phase.DOWNLOAD,
-                        FamilyCenter.Phase.ERROR -> FamilyCenter.download(row.entry.packageName)
+            Column(horizontalAlignment = Alignment.End) {
+                TextButton(
+                    onClick = {
+                        when (row.phase) {
+                            FamilyCenter.Phase.CONNECTED -> FamilyCenter.disconnectLink(row.entry.packageName)
+                            FamilyCenter.Phase.INSTALLED -> FamilyCenter.connect(row.entry.packageName)
+                            FamilyCenter.Phase.DOWNLOADING,
+                            FamilyCenter.Phase.VERIFYING,
+                            FamilyCenter.Phase.INSTALLING -> Unit
+                            FamilyCenter.Phase.DOWNLOAD,
+                            FamilyCenter.Phase.ERROR -> FamilyCenter.download(row.entry.packageName)
+                        }
+                    },
+                    enabled = row.phase != FamilyCenter.Phase.DOWNLOADING &&
+                        row.phase != FamilyCenter.Phase.VERIFYING &&
+                        row.phase != FamilyCenter.Phase.INSTALLING
+                ) { Text(action, textAlign = TextAlign.End, maxLines = 1) }
+                if (canOpen) {
+                    TextButton(onClick = { FamilyCenter.open(row.entry.packageName) }) {
+                        Text(stringResource(R.string.fam_open), textAlign = TextAlign.End, maxLines = 1)
                     }
-                },
-                enabled = row.phase != FamilyCenter.Phase.DOWNLOADING &&
-                    row.phase != FamilyCenter.Phase.VERIFYING &&
-                    row.phase != FamilyCenter.Phase.INSTALLING
-            ) { Text(action, textAlign = TextAlign.End, maxLines = 1) }
+                }
+            }
         }
         if (row.phase == FamilyCenter.Phase.DOWNLOADING) {
             LinearProgressIndicator(

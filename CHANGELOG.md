@@ -14,6 +14,10 @@ Parallel, Gaming, Chat, and NullCloud family rows no longer say â€œComing soonâ€
 
 Those HTML changes are not inside the currently signed APKs. Rebuilding them needs the family keystore, and `InstallBridge` has to be registered as `MeridianInstall`. Until then, a tap in a sibling app tells you to install from Core, which already performs the download, hash check, and installer handoff.
 
+## Separate apps
+
+Core, Parallel, Gaming, Chat, and NullCloud stay separate installable apps. The family row downloads another package, checks SHA-256, and hands it to the system installer. Install does not connect them. Connect writes a link and turns shared settings on. Disconnect drops the link and leaves the other app installed. Connected apps on the Core home are only the ones that are linked.
+
 ## Still open
 
 - No Android SDK or emulator was available here, so Core was not Gradle-built and the connection was not exercised against a live Wireless debugging session. The link state machine was tested on the JVM (`LinkMachineTest`).
