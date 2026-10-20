@@ -1,5 +1,13 @@
 # Changelog
 
+## Core and the family agree on the wireless-debugging session
+
+A finished shell command closed its own stream, and Core treated that as the wireless-debugging session dying. The header then said Disconnected and told you to turn Wireless debugging on, while Android still listed Meridian as currently connected. Gaming read that dropped state and said Core was installed but not started. The family list kept showing the linked apps, which is a separate switch.
+
+A finished shell is now the end of that command. If Android already has the Meridian session, Core reuses it and starts elevated access on the phone. That session does not use the internet. Gaming reads the same state, so the “not started” card goes away once Core is up.
+
+Core 1.4.0 (6) installs over the copy already on the phone. Same debug certificate.
+
 ## Gaming, Chat, and NullCloud stay open
 
 The builds that showed “keeps stopping” died before the screen existed.
