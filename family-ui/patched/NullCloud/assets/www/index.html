@@ -17,7 +17,7 @@
     color-scheme: dark;
   }
   html[data-theme="dark"] { --bg:#01040c; --fg:#F4F7FF; --muted:#93A0BA; --plate:#0c1b22; --field:#07101c; --header:rgba(1,4,12,.96); --win:#06141a; --icon:#F4F7FF; }
-  html[data-theme="oled"] { --bg:#000; --fg:#E4E2DC; --muted:#8A8A8A; --plate:#000; --field:#000; --header:#000; --win:#000; --icon:#E4E2DC; }
+  html[data-theme="oled"] { --bg:#000; --fg:#F4F1EA; --muted:#D4D0C8; --plate:#000; --field:#000; --header:#000; --win:#000; --icon:#F4F1EA; }
   html[data-theme="light"] { --bg:#f3ecdf; --fg:#1c1610; --muted:#6d5d4c; --plate:#fffaf3; --field:#fff; --header:rgba(246,241,232,.97); --win:#f6efe4; --icon:#1c1610; --bad:#b91c1c; color-scheme: light; }
   @media (prefers-color-scheme: light) {
     html[data-theme="system"] { --bg:#f3ecdf; --fg:#1c1610; --muted:#6d5d4c; --plate:#fffaf3; --field:#fff; --header:rgba(246,241,232,.97); --win:#f6efe4; --icon:#1c1610; --bad:#b91c1c; color-scheme: light; }
@@ -52,7 +52,7 @@
   .btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
   .btnrow > * { flex: 1 1 120px; }
 
-  #main { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 8px calc(68px + env(safe-area-inset-bottom)); }
+  #main { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 8px calc(84px + env(safe-area-inset-bottom)); }
   .win { position: relative; display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; border: var(--frame-w) solid var(--frame-c); border-radius: var(--frame-r); background: color-mix(in srgb, var(--win) 88%, transparent); overflow: hidden; }
   .wintop { position: relative; display: flex; align-items: center; justify-content: center; height: 48px; padding: 0 16px; }
   .wintop b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -191,7 +191,7 @@
       ".mfam-sheet .muted{color:#D0D4DC}",
       ".mfam-actions{display:flex;gap:8px;flex-wrap:wrap}",
       ".mfam-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:inherit;font:inherit}",
-      "html[data-family] nav{left:16px!important;right:16px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important}",
+      "@media (max-width:719px){html[data-family] nav{left:8px!important;right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}html[data-family] #main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}}",
       "html[data-family] #dock{left:16px!important;right:16px!important}",
       "html[data-family] #main,html[data-family] #app{padding-left:12px;padding-right:12px}",
       "html[data-family] .plate,html[data-family] .studio-card,html[data-family] article.plate{padding:16px}",
@@ -644,7 +644,8 @@ const I18N = {
     readTitle: "Read", urlLabel: "Page address", textLabel: "Or paste text", pdf: "PDF", pickPdf: "Choose PDF", clearPdf: "Remove PDF",
     mode: "Task", question: "Your question", langOut: "Answer language (optional)", run: "Run on-device", running: "Working…", stopRun: "Stop",
     result: "Result", resultEmpty: "The answer streams here.", copy: "Copy", share: "Share", save: "Save to library", copied: "Copied", savedLib: "Saved to library",
-    m_summary: "Summary", m_facts: "Key facts", m_claims: "Claims check", m_eli5: "Simple words", m_translate: "Translate", m_ask: "Ask", m_recipe: "Recipe",
+    m_summary: "Summary", m_facts: "Key facts", m_claims: "Claims check", m_eli5: "Simple words", m_translate: "Translate", m_ask: "Ask", m_recipe: "Recipe", m_shape: "Shape on phone",
+    focus: "Focus", focusSchool: "School note", focusLecture: "Lecture", shaped: "Shaped on this phone. Nothing was sent.",
     libTitle: "Library", search: "Search your notes", empty: "Nothing saved yet.", del: "Delete", deleted: "Deleted", back: "Back",
     toolsTitle: "Tools", setup: "Set up NullCloud", setupSteps: ["Install Termux and Termux:API from F-Droid.", "In Termux run the setup line below once.", "Termux → ⋮ Settings: allow external apps (allow-external-apps = true in ~/.termux/termux.properties).", "Come back and tap Start. NullCloud runs the server in Termux and reads the address back."],
     connection: "Connection", serverAddr: "Server address", tokenField: "Token", getToken: "Read token from Termux", saveConn: "Save", badServer: "Use http://127.0.0.1:port or an https:// address.", badToken: "That does not look like a NullCloud token.",
@@ -665,7 +666,8 @@ const I18N = {
     readTitle: "Čitaj", urlLabel: "Adresa stranice", textLabel: "Ili zalijepi tekst", pdf: "PDF", pickPdf: "Odaberi PDF", clearPdf: "Makni PDF",
     mode: "Zadatak", question: "Tvoje pitanje", langOut: "Jezik odgovora (neobavezno)", run: "Pokreni na uređaju", running: "Radim…", stopRun: "Zaustavi",
     result: "Rezultat", resultEmpty: "Odgovor stiže ovdje.", copy: "Kopiraj", share: "Podijeli", save: "Spremi u knjižnicu", copied: "Kopirano", savedLib: "Spremljeno u knjižnicu",
-    m_summary: "Sažetak", m_facts: "Ključne činjenice", m_claims: "Provjera tvrdnji", m_eli5: "Jednostavno", m_translate: "Prijevod", m_ask: "Pitaj", m_recipe: "Recept",
+    m_summary: "Sažetak", m_facts: "Ključne činjenice", m_claims: "Provjera tvrdnji", m_eli5: "Jednostavno", m_translate: "Prijevod", m_ask: "Pitaj", m_recipe: "Recept", m_shape: "Oblikuj na telefonu",
+    focus: "Fokus", focusSchool: "Školska bilješka", focusLecture: "Predavanje", shaped: "Oblikovano na ovom telefonu. Ništa nije poslano.",
     libTitle: "Knjižnica", search: "Pretraži bilješke", empty: "Još ništa nije spremljeno.", del: "Obriši", deleted: "Obrisano", back: "Natrag",
     toolsTitle: "Alati", setup: "Postavljanje NullClouda", setupSteps: ["Instaliraj Termux i Termux:API s F-Droida.", "U Termuxu jednom pokreni naredbu ispod.", "Termux → ⋮ Postavke: dopusti vanjske aplikacije (allow-external-apps = true u ~/.termux/termux.properties).", "Vrati se i dodirni Pokreni. Dopusti Termux dozvolu kad Android pita."],
     connection: "Veza", serverAddr: "Adresa servera", tokenField: "Token", getToken: "Pročitaj token iz Termuxa", saveConn: "Spremi", badServer: "Koristi http://127.0.0.1:port ili https:// adresu.", badToken: "To ne izgleda kao NullCloud token.",
@@ -734,8 +736,9 @@ function json(r) { try { return JSON.parse(r.text); } catch (e) { return null; }
 function errText(r) { if (r.status === 0) return t("e_net"); if (r.status === 401) return t("e_auth"); const j = json(r); return (j && j.error) || ("HTTP " + r.status); }
 
 /* ---------- state ---------- */
-const state = { view: "home", health: null, hasToken: false, pdf: null, mode: "summary", running: false, runId: 0, output: "", lastInput: null, library: [], libQuery: "", openItem: null };
-const MODES = ["summary", "facts", "claims", "eli5", "translate", "ask", "recipe"];
+const state = { view: "home", health: null, hasToken: false, pdf: null, mode: "summary", focus: "school", running: false, runId: 0, output: "", lastInput: null, library: [], localNotes: [], libQuery: "", openItem: null };
+const MODES = ["summary", "facts", "claims", "eli5", "translate", "ask", "recipe", "shape"];
+const LOCAL_KEY = "nc-local-notes";
 const FAMILY = [
   { label: "Meridian Gaming", pkg: "com.meridian.shell.gaming", accent: "#FF5A1F" },
   { label: "Parallel", pkg: "com.meridian.parallel", accent: "#3B9EFF" },
@@ -784,6 +787,7 @@ function homeView() {
 
 function readView() {
   const chips = MODES.map(function (m) { return '<button class="ghost' + (state.mode === m ? " on" : "") + '" type="button" data-mode="' + m + '">' + esc(t("m_" + m)) + '</button>'; }).join("");
+  const focus = state.mode === "shape" ? '<p class="sec">' + esc(t("focus")) + '</p><div class="chips"><button class="ghost' + (state.focus === "school" ? " on" : "") + '" type="button" data-focus="school">' + esc(t("focusSchool")) + '</button><button class="ghost' + (state.focus === "lecture" ? " on" : "") + '" type="button" data-focus="lecture">' + esc(t("focusLecture")) + '</button></div>' : "";
   const pdf = state.pdf ? '<div class="row"><span>' + esc(state.pdf.name) + '</span><button class="ghost danger" type="button" id="clearpdf">' + esc(t("clearPdf")) + '</button></div>' : '<button class="ghost" type="button" id="pickpdf">' + esc(t("pickPdf")) + '</button>';
   const ask = state.mode === "ask" ? '<label class="f">' + esc(t("question")) + '<input id="q" autocomplete="off" /></label>' : "";
   const lang = state.mode === "translate" || state.mode === "ask" || state.mode === "summary" ? '<label class="f">' + esc(t("langOut")) + '<input id="lang" autocomplete="off" placeholder="Hrvatski, English…" /></label>' : "";
@@ -793,7 +797,7 @@ function readView() {
         '<label class="f">' + esc(t("urlLabel")) + '<input id="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" /></label>' +
         '<label class="f">' + esc(t("textLabel")) + '<textarea id="text"></textarea></label>' + pdf +
       '</article>' +
-      '<article class="plate"><p class="sec">' + esc(t("mode")) + '</p><div class="chips">' + chips + '</div>' + ask + lang +
+      '<article class="plate"><p class="sec">' + esc(t("mode")) + '</p><div class="chips">' + chips + '</div>' + focus + ask + lang +
         '<button class="btn" type="button" id="run">' + esc(state.running ? t("running") : t("run")) + '</button>' +
       '</article>' +
       '<article class="plate"><p class="sec">' + esc(t("result")) + '</p><div class="out" id="out" aria-live="polite" data-empty="' + esc(t("resultEmpty")) + '">' + esc(state.output) + '</div>' +
@@ -811,12 +815,15 @@ function libraryView() {
       '</article><article class="plate"><div class="out">' + esc(it.summary || it.content || "") + '</div>' +
       '<div class="btnrow"><button class="ghost" type="button" id="libback">' + esc(t("back")) + '</button><button class="ghost" type="button" id="libcopy">' + esc(t("copy")) + '</button><button class="ghost danger" type="button" id="libdel">' + esc(t("del")) + '</button></div></article></div>');
   }
+  const localRows = (state.localNotes || []).map(function (it, i) {
+    return '<button class="row" type="button" data-local="' + i + '"><span><b>' + esc(it.title || "Note") + '</b><br><span class="muted">On this phone · ' + esc(it.focus || "") + '</span></span><span class="pill">' + esc(t("open")) + '</span></button>';
+  }).join("");
   const rows = state.library.map(function (it, i) {
     return '<button class="row" type="button" data-item="' + i + '"><span><b>' + esc(it.title || it.url || "—") + '</b><br><span class="muted">' + esc((it.mode || "") + (it.created_at ? " · " + it.created_at : "")) + '</span></span><span class="pill">' + esc(t("open")) + '</span></button>';
   }).join("");
   return win(t("libTitle"),
     '<div class="stack"><article class="plate"><input id="libq" type="search" autocomplete="off" placeholder="' + esc(t("search")) + '" value="' + esc(state.libQuery) + '" /></article>' +
-    '<article class="plate"><div class="list">' + (rows || '<p class="muted">' + esc(t("empty")) + '</p>') + '</div></article></div>');
+    '<article class="plate"><div class="list">' + (localRows || "") + (rows || (localRows ? "" : '<p class="muted">' + esc(t("empty")) + '</p>')) + '</div></article></div>');
 }
 
 function familyPlate() { return window.MeridianFamilyUi.plate(SELF_PKG); }
@@ -887,9 +894,31 @@ function readInputs() {
 function restoreInputs(v) { ["url", "text", "q", "lang"].forEach(function (k) { const el = document.getElementById(k); if (el && v[k] != null) el.value = v[k]; }); }
 
 /* ---------- actions ---------- */
+function loadLocalNotes() {
+  try { state.localNotes = JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]") || []; }
+  catch (e) { state.localNotes = []; }
+}
+function shapeNote(text, focus) {
+  const lines = String(text || "").split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  const title = (lines[0] || (focus === "lecture" ? "Lecture" : "School note")).slice(0, 80);
+  const points = lines.slice(1).map(function (l) { return l.replace(/^[-*•]\s*/, ""); });
+  const body = points.length ? points : lines;
+  if (focus === "lecture") {
+    return "Lecture\n" + title + "\n\nPoints\n" + body.map(function (p, i) { return (i + 1) + ". " + p; }).join("\n") + "\n\n" + t("shaped");
+  }
+  return "School note\n" + title + "\n\nTo study\n" + body.map(function (p) { return "- " + p; }).join("\n") + "\n\n" + t("shaped");
+}
 async function runAnalyze() {
   if (state.running) return;
   const v = readInputs();
+  if (state.mode === "shape") {
+    const raw = (v.text || "").trim();
+    if (raw.length < 2) { toast(t("e_noInput")); return; }
+    state.output = shapeNote(raw, state.focus);
+    state.lastInput = { mode: "shape", local: true, text: raw, title: raw.split("\n")[0].slice(0, 80), focus: state.focus };
+    render();
+    return;
+  }
   const body = { mode: state.mode };
   if (state.pdf) { body.pdf_base64 = state.pdf.b64; body.filename = state.pdf.name; }
   else if (v.text && v.text.trim().length >= 20) body.text = v.text.trim();
@@ -917,6 +946,14 @@ async function runAnalyze() {
 async function saveResult() {
   if (!state.output || !state.lastInput) return;
   const b = state.lastInput;
+  if (b.local) {
+    loadLocalNotes();
+    state.localNotes.unshift({ title: b.title || "Note", focus: b.focus || "school", summary: state.output, created_at: new Date().toISOString() });
+    state.localNotes = state.localNotes.slice(0, 40);
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state.localNotes)); } catch (e) {}
+    toast(t("savedLib"));
+    return;
+  }
   const r = await api("POST", "/library", { url: b.url || "", title: b.filename || b.url || "", mode: b.mode, content: b.text || "", summary: state.output });
   toast(r.status === 200 ? t("savedLib") : errText(r));
 }
@@ -935,6 +972,15 @@ async function loadLibrary() {
 async function deleteItem() {
   const it = state.openItem;
   if (!it) return;
+  if (it.local) {
+    loadLocalNotes();
+    state.localNotes = state.localNotes.filter(function (n) { return n.summary !== it.summary || n.title !== it.title; });
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state.localNotes)); } catch (e) {}
+    state.openItem = null;
+    toast(t("deleted"));
+    render();
+    return;
+  }
   const r = await api("DELETE", "/library/" + Number(it.id));
   if (r.status === 200) { toast(t("deleted")); state.openItem = null; loadLibrary(); render(); } else toast(errText(r));
 }
@@ -989,6 +1035,12 @@ document.addEventListener("click", function (ev) {
   if (el.hasAttribute("data-view")) return go(el.getAttribute("data-view"));
   if (el.hasAttribute("data-go")) return go(el.getAttribute("data-go"));
   if (el.hasAttribute("data-mode")) { state.mode = el.getAttribute("data-mode"); return render(); }
+  if (el.hasAttribute("data-focus")) { state.focus = el.getAttribute("data-focus"); return render(); }
+  if (el.hasAttribute("data-local")) {
+    const it = state.localNotes[Number(el.getAttribute("data-local"))];
+    if (it) state.openItem = { title: it.title, mode: it.focus, created_at: it.created_at, summary: it.summary, local: true };
+    return render();
+  }
   if (el.hasAttribute("data-pref")) {
     const k = el.getAttribute("data-pref");
     let v = el.getAttribute("data-val");
@@ -1054,6 +1106,7 @@ window.mFamilyPrefsPull = function () {
   if (changed) { savePrefs(); applySkin(); render(); }
 };
 applySkin();
+loadLocalNotes();
 render();
 refreshHealth();
 mFamilyPrefsPull();

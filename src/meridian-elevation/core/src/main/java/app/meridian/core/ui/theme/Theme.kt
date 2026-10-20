@@ -21,11 +21,13 @@ private val OnDarkMuted = Color(0xFFF3EFE6)
 private val LightBg = Color(0xFFF3F1EC)
 private val LightSurface = Color(0xFFF7F5F1)
 private val Ink = Color(0xFF12141A)
-private val CardFill = Color(0xFFFBF8F2)
-private val CardSoft = Color(0xFFE6E0D4)
-private val CardMuted = Color(0xFF2A3140)
+private val CardFill = Color(0xFF101114)
+private val CardSoft = Color(0xFF1A1C22)
+private val CardMuted = Color(0xFFD5D0C6)
+private val CardInk = Color(0xFFF7F4EE)
+private val CardLine = Color(0xFFF4F1EA)
 
-/** Bright panels. The page background stays behind them. */
+/** Dark panels. White type. A still grid, not a pulse. */
 @Immutable
 data class CoreColors(
     val card: Color,
@@ -37,7 +39,7 @@ data class CoreColors(
 )
 
 val LocalCoreColors = staticCompositionLocalOf {
-    CoreColors(CardFill, Ink, CardMuted, Color.White, Accent, CardSoft)
+    CoreColors(CardFill, CardInk, CardMuted, CardLine, Accent, CardSoft)
 }
 
 @Composable
@@ -68,14 +70,25 @@ fun MeridianCoreTheme(content: @Composable () -> Unit) {
             error = Color(0xFFB3261E)
         )
     }
-    val cards = CoreColors(
-        card = CardFill,
-        onCard = Ink,
-        onCardMuted = if (hc) Ink else CardMuted,
-        cardLine = Color.White,
-        glow = Accent,
-        cardSoft = CardSoft
-    )
+    val cards = if (CoreState.theme == ThemeMode.DARK) {
+        CoreColors(
+            card = CardFill,
+            onCard = CardInk,
+            onCardMuted = if (hc) CardInk else CardMuted,
+            cardLine = CardLine,
+            glow = CardLine,
+            cardSoft = CardSoft
+        )
+    } else {
+        CoreColors(
+            card = Color(0xFFF7F5F1),
+            onCard = Ink,
+            onCardMuted = if (hc) Ink else Color(0xFF2A3140),
+            cardLine = Color(0xFF8A8478),
+            glow = Color(0xFF8A8478),
+            cardSoft = Color(0xFFE6E0D4)
+        )
+    }
     CompositionLocalProvider(LocalCoreColors provides cards) {
         MaterialTheme(
             colorScheme = scheme,

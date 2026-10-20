@@ -6,56 +6,71 @@
 <title>Meridian Chat</title>
 <style>
 :root{
-  --bg:#07080a; --fg:#e7eef4; --muted:#8b97a6; --plate:#101418; --field:#12141A;
-  --line:#2c343e; --btnfg:#0a0614; --bad:#ef4444; --ok:#3ddc97;
-  --accent:#8B6CFF; --accent2:#C4B5FD; --accent-border:rgba(139,108,255,.55);
-  --accent-strong:rgba(139,108,255,.75); --accent-glow:rgba(139,108,255,.28);
-  --frame-r:16px; --ease:cubic-bezier(.22,.61,.36,1); --cutout:0px;
+  --bg:#07080c; --fg:#F7F4EE; --muted:#D2CDC3; --plate:#101114; --field:#16181e;
+  --line:rgba(247,244,238,.42); --btnfg:#140E24; --bad:#ff8a80; --ok:#b6f3c9;
+  --accent:#C4B5FD; --accent2:#E9D5FF; --accent-border:rgba(196,181,253,.65);
+  --accent-strong:rgba(196,181,253,.85); --accent-glow:rgba(244,241,234,.16);
+  --frame-r:16px; --ease:cubic-bezier(.22,.61,.36,1); --cutout:0px; --ui:1;
 }
-html[data-theme="dark"]{ --bg:#12161c; --plate:#1a2028; --field:#171c22; }
-html[data-theme="light"]{ --bg:#f4f2fb; --fg:#1a1528; --muted:#5c5670; --plate:#fff; --field:#eeeaf8; --line:#d8d2e8; --btnfg:#fff; }
+html[data-theme="dark"]{ --bg:#101218; --plate:#16181e; --field:#1c1f27; }
+html[data-theme="light"]{ --bg:#f4f1ea; --fg:#16140f; --muted:#3d3830; --plate:#fffaf3; --field:#fff; --line:rgba(22,20,15,.28); --btnfg:#fff; }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,sans-serif;min-height:100dvh}
-#app{max-width:720px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:calc(12px + var(--cutout)) 14px 18px;position:relative;z-index:1}
-.ambient{pointer-events:none;position:fixed;inset:0;z-index:0;overflow:hidden}
-.ambient .wave{position:absolute;inset:-20% -10%;background:
-  radial-gradient(ellipse 60% 40% at 20% 30%, var(--accent-glow), transparent 55%),
-  radial-gradient(ellipse 50% 35% at 80% 70%, rgba(196,181,253,.18), transparent 50%);
-  animation:waveDrift 10s var(--ease) infinite alternate;opacity:.9}
-@keyframes waveDrift{from{transform:translate3d(-2%,1%,0) scale(1)}to{transform:translate3d(3%,-2%,0) scale(1.05)}}
-html[data-motion="reduce"] .ambient .wave,html[data-motion="off"] .ambient .wave{animation:none!important;opacity:.35}
-.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+html{font-size:calc(16px * var(--ui, 1))}
+body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.5 system-ui,sans-serif;height:100dvh;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:
+  linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+  linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+  background-size:28px 28px}
+.ambient{display:none}
+#app{height:100dvh;display:flex;flex-direction:column;padding:calc(8px + var(--cutout)) 10px 0;position:relative;z-index:1}
+.stage{flex:1;min-height:0;overflow:auto;padding:4px 2px 12px}
+.top{display:flex;align-items:center;gap:8px;min-height:52px;flex:none}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
-.mark{width:36px;height:36px;border:1px solid var(--accent);border-radius:12px;display:grid;place-items:center;color:var(--accent);box-shadow:0 0 12px var(--accent-glow)}
-.brand b{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mark{width:36px;height:36px;border:1px solid #F4F1EA;border-radius:12px;display:grid;place-items:center;color:#F7F4EE;background:
+  linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px),
+  linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px), #101114;
+  background-size:8px 8px, 8px 8px, auto;box-shadow:0 0 14px rgba(255,255,255,.12)}
+.brand b{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
 .spacer{flex:1}
-.ghost{background:transparent;border:1px solid var(--accent-border);color:var(--accent);border-radius:14px;min-height:44px;padding:0 12px;font-weight:600}
+.ghost{background:#101114;border:1px solid var(--line);color:#F7F4EE;border-radius:14px;min-height:44px;padding:0 12px;font-weight:600}
 .btn{background:var(--accent);color:var(--btnfg);border:0;border-radius:14px;min-height:44px;padding:0 14px;font-weight:700;width:100%}
 .btn:disabled{opacity:.5}
-.plate{background:var(--plate);border:1px solid var(--line);border-radius:var(--frame-r);padding:14px;margin-bottom:12px}
-.sec{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
+.plate{background:
+  linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+  linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px), var(--plate);
+  background-size:24px 24px, 24px 24px, auto;
+  border:1px solid rgba(244,241,234,.55);border-radius:var(--frame-r);padding:14px;margin-bottom:12px;
+  box-shadow:0 0 18px rgba(255,255,255,.05)}
+.sec{color:#fff;font-size:.75rem;text-transform:uppercase;letter-spacing:.12em;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.72);box-shadow:0 8px 12px -10px #fff}
 .muted{color:var(--muted)}
 .list{display:flex;flex-direction:column;gap:8px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--field);text-align:left;width:100%;color:inherit}
-.chat{flex:1;display:flex;flex-direction:column;min-height:0}
-.msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 0 12px}
-.bubble{max-width:92%;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--plate);white-space:pre-wrap;word-break:break-word}
-.bubble.user{align-self:flex-end;border-color:var(--accent-border);background:rgba(139,108,255,.12)}
-.bubble.assistant{align-self:flex-start}
-.composer{display:flex;gap:8px;align-items:flex-end}
-.composer textarea{flex:1;min-height:48px;max-height:140px;resize:vertical;border-radius:14px;border:1px solid var(--line);background:var(--field);color:var(--fg);padding:12px;font:inherit}
-.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
-.sheet .panel{width:min(720px,100%);max-height:90dvh;overflow:auto;background:var(--plate);border:1px solid var(--accent);border-radius:20px 20px 0 0;padding:16px}
+.chat{display:flex;flex-direction:column;min-height:100%}
+.msgs{display:flex;flex-direction:column;gap:10px;padding:4px 0 12px}
+.bubble{max-width:min(42rem, 88%);padding:12px 14px;border-radius:16px;border:1px solid rgba(247,244,238,.4);background:#12141a;white-space:pre-wrap;word-break:break-word;text-align:left;line-height:1.5}
+.bubble .who{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.bubble.user{align-self:flex-end;margin-left:auto;border-color:rgba(196,181,253,.55)}
+.bubble.assistant{align-self:flex-start;margin-right:auto}
+.composer{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:0;padding-top:8px;background:linear-gradient(transparent, var(--bg) 30%)}
+.composer textarea{flex:1;min-height:48px;max-height:140px;resize:vertical;border-radius:14px;border:1px solid rgba(244,241,234,.55);background:var(--field);color:var(--fg);padding:12px;font:inherit}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center}
+.sheet .panel{width:100%;max-height:92dvh;overflow:auto;background:#0c0e12;border:1px solid rgba(244,241,234,.55);border-bottom:0;border-radius:20px 20px 0 0;padding:16px 16px 28px;color:var(--fg)}
 .field{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--fg);padding:10px 12px;margin:6px 0 12px;font:inherit}
 label.lbl{display:block;font-size:.85rem;color:var(--muted);margin-top:8px}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--accent-border);color:var(--accent);font-size:.8rem}
-.seg{display:flex;gap:6px;margin:8px 0 12px}
-.seg button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--fg);font-weight:600}
-.seg button.on{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 1px var(--accent-border)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:#fff;font-size:.8rem}
+.seg,.tabs{display:flex;gap:6px;margin:8px 0 12px}
+.seg button,.tabs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--fg);font-weight:600}
+.seg button.on,.tabs button.on{border-color:#fff;color:#fff;box-shadow:0 0 10px rgba(255,255,255,.12)}
 .warn{color:var(--bad);font-size:.9rem}
 .ok{color:var(--ok);font-size:.9rem}
-.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 0;border-bottom:1px solid var(--line)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.16)}
 .hidden{display:none!important}
+.navdock{flex:none;display:flex;gap:8px;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.navdock button{flex:1;height:52px;border:1px solid rgba(244,241,234,.55);border-radius:16px;background:#101114;color:var(--muted);font-weight:650}
+.navdock button.on{color:#fff;border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.14)}
+.seats{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.seats button{min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.seats button.on{border-color:#fff;color:#fff}
 </style>
 <script>
 /* MERIDIAN_FAMILY_UI
@@ -136,7 +151,7 @@ label.lbl{display:block;font-size:.85rem;color:var(--muted);margin-top:8px}
       ".mfam-sheet .muted{color:#D0D4DC}",
       ".mfam-actions{display:flex;gap:8px;flex-wrap:wrap}",
       ".mfam-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:inherit;font:inherit}",
-      "html[data-family] nav{left:16px!important;right:16px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important}",
+      "@media (max-width:719px){html[data-family] nav{left:8px!important;right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}html[data-family] #main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}}",
       "html[data-family] #dock{left:16px!important;right:16px!important}",
       "html[data-family] #main,html[data-family] #app{padding-left:12px;padding-right:12px}",
       "html[data-family] .plate,html[data-family] .studio-card,html[data-family] article.plate{padding:16px}",
@@ -456,7 +471,14 @@ const defaultCfg = {
   vpnOnly: false,
   maxUsdPerTurn: 0.25,
   quality: "balanced",
-  stepBudget: 16
+  stepBudget: 16,
+  icm: true,
+  activeSeat: "clerk",
+  seats: [
+    {id:"clerk", name:"Clerk", stay:true},
+    {id:"scout", name:"Scout", stay:false},
+    {id:"scribe", name:"Scribe", stay:false}
+  ]
 };
 
 // Online providers, all through the OpenAI-compatible chat API. Checked on the providers'
@@ -503,8 +525,13 @@ function loadCfg(){ try{ return Object.assign({}, defaultCfg, JSON.parse(localSt
 function saveCfg(c){ try{ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }catch(e){} }
 let prefs = loadPrefs();
 let cfg = loadCfg();
+if(!Array.isArray(cfg.seats) || !cfg.seats.length) cfg.seats = defaultCfg.seats.map(function(s){ return Object.assign({}, s); });
+if(cfg.icm === undefined) cfg.icm = true;
+if(!cfg.activeSeat) cfg.activeSeat = cfg.seats[0].id;
+if(prefs.uiScale == null) prefs.uiScale = 1;
 
 function applyChrome(){
+  document.documentElement.style.setProperty("--ui", String(prefs.uiScale||1));
   document.documentElement.setAttribute("data-theme", prefs.theme||"oled");
   document.documentElement.setAttribute("data-family","chat");
   let motion = prefs.motion||"system";
@@ -524,7 +551,14 @@ const FAMILY = [
 function loadChats(){ try{ return JSON.parse(localStorage.getItem(CHAT_KEY)||"[]"); }catch(e){ return []; } }
 function saveChats(c){ try{ localStorage.setItem(CHAT_KEY, JSON.stringify(c)); }catch(e){} }
 let chats = loadChats();
-let view = { name:"home" };
+const DESK_KEY = "m-chat-desk";
+function loadDesk(){ try{ const d=JSON.parse(localStorage.getItem(DESK_KEY)||"{}"); return { projects:d.projects||[], imports:d.imports||[] }; }catch(e){ return { projects:[], imports:[] }; } }
+function saveDesk(d){ try{ localStorage.setItem(DESK_KEY, JSON.stringify(d)); }catch(e){} }
+let desk = loadDesk();
+let page = "room";
+let libTab = "about";
+let deskTab = "saved";
+let view = { name:"room", id: (chats[0] && chats[0].id) || null };
 let draft = "";
 let busy = false;
 let sheet = null;
@@ -589,9 +623,26 @@ function paintLive(){
   const msgs=document.getElementById("msgs"); if(msgs) msgs.scrollTop=msgs.scrollHeight;
 }
 
+function roomBrief(){
+  const seats = (cfg.seats||[]).filter(function(s){ return s.stay; });
+  const active = (cfg.seats||[]).find(function(s){ return s.id===cfg.activeSeat; }) || seats[0];
+  const lines = [];
+  if(cfg.icm!==false){
+    lines.push("ICM (Jake Van Clief, Interpretable Context Methodology): answer under the headings Inputs, Process, and Outputs. Do not invent a fact. Label an unknown as unknown. Keep that shape so a smaller model can carry the same structure.");
+  }
+  if(active) lines.push("Active seat: "+active.name+". Answer in that role.");
+  if(seats.length>1) lines.push("Staying seats share this one model: "+seats.map(function(s){ return s.name; }).join(", ")+". Put each staying seat under its own name.");
+  return lines.join("\n");
+}
 function startTurn(history, modeOverride){
   const messages = [];
+  const brief = roomBrief();
   history.filter(m=>m.role==="user"||m.role==="assistant").slice(-20).forEach(m => messages.push({ role:m.role, content:m.content }));
+  if(brief){
+    for(let i=messages.length-1;i>=0;i--){
+      if(messages[i].role==="user"){ messages[i]={ role:"user", content:brief+"\n\n"+messages[i].content }; break; }
+    }
+  }
   const req = {
     mode: modeOverride || cfg.mode || "online",
     provider: cfg.provider || "openrouter",
@@ -652,36 +703,121 @@ function modePill(){
 
 function renderFamily(){ return window.MeridianFamilyUi.plate(BUILD.pkg); }
 
-function renderHome(){
+function chrome(){
   refreshKeyFlag();
-  const list = chats.slice().sort((a,b)=>b.updated-a.updated);
   return '<div class="top"><div class="brand"><div class="mark" aria-hidden="true">M</div><b>'+BUILD.appName+'</b></div><div class="spacer"></div>'+
-    '<span class="pill">'+modePill()+'</span> <button class="ghost" type="button" id="openset">Settings</button></div>'+
-    '<div class="plate"><p class="sec">Chats</p><button class="btn" type="button" id="newchat">New chat</button>'+
-    (list.length?'<div class="list" style="margin-top:10px">'+list.map(c=>'<button class="row" data-open="'+c.id+'" type="button"><span><b>'+esc(c.title)+'</b><br><span class="muted">'+new Date(c.updated).toLocaleString()+'</span></span></button>').join("")+'</div>':
-      '<p class="muted" style="margin-top:10px">No chats yet. Local works offline. Online uses your own key for the provider you pick (encrypted).</p>')+
-    '</div>'+renderFamily()+
-    '<div class="plate"><p class="sec">Modes</p><p class="muted"><b>Local</b>: on-device GGUF via llama.cpp. Pick your own model, download a recommended one or browse Hugging Face. Works offline. <b>Online</b>: Groq, Gemini, OpenRouter, Mistral (free bands), Cerebras (trial), NVIDIA NIM (prototyping), OpenAI or any OpenAI-compatible address, with your own key per provider. Optional: only allow Online when a VPN is active.</p>'+
-    (BUILD.private?'<p class="warn">Private build — content restrictions off.</p>':'<p class="muted">Public build — standard chat safety refusals on.</p>')+'</div>'+
-    '<div id="toast" class="pill hidden" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:50;background:var(--plate)"></div>';
+    '<span class="pill">'+modePill()+'</span><button class="ghost" type="button" id="openset">Family</button></div>';
 }
-
-function renderChat(id){
-  refreshKeyFlag();
-  const c = chats.find(x=>x.id===id); if(!c){ view={name:"home"}; return renderHome(); }
-  return '<div class="top"><button class="ghost" type="button" id="back">Back</button><div class="brand"><b style="font-size:.95rem">'+esc(c.title)+'</b></div><div class="spacer"></div>'+
-    '<span class="pill">'+modePill()+'</span></div>'+
-    '<div class="chat"><div class="msgs" id="msgs">'+c.messages.map(m=>'<div class="bubble '+m.role+'">'+esc(m.content)+'</div>').join("")+
-    (busy&&live?'<div class="bubble assistant"><div class="muted" id="livestatus" style="font-size:.8rem">'+esc(live.status||"")+'</div><div id="livebubble">'+esc(visibleText(live.text)||"…")+'</div></div>':'')+'</div>'+
-    '<div class="composer"><textarea id="draft" rows="2" placeholder="Message…">'+esc(draft)+'</textarea>'+
-    (busy?'<button class="ghost" style="width:auto;padding:0 16px" type="button" id="stop">Stop</button>':'<button class="btn" style="width:auto;padding:0 16px" type="button" id="send">Send</button>')+'</div></div>';
+function dock(){
+  const items=[["room","Room"],["desk","Desk"],["library","Library"]];
+  return '<nav class="navdock">'+items.map(function(it){
+    return '<button type="button" data-page="'+it[0]+'" class="'+(page===it[0]?"on":"")+'">'+it[1]+'</button>';
+  }).join("")+'</nav>';
+}
+function toastEl(){ return '<div id="toast" class="pill hidden" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:50;background:#101114"></div>'; }
+function seatName(id){
+  const s=(cfg.seats||[]).find(function(x){ return x.id===id; });
+  return s ? s.name : "Clerk";
+}
+function seatBar(){
+  return '<div class="seats">'+(cfg.seats||[]).map(function(s){
+    return '<button type="button" data-seat="'+esc(s.id)+'" class="'+(s.id===cfg.activeSeat?"on":"")+'">'+esc(s.name)+(s.stay?" · in":"")+'</button>';
+  }).join("")+'</div>';
+}
+function renderRoom(){
+  const c = chats.find(function(x){ return x.id===view.id; });
+  const title = c ? c.title : "New chat";
+  const msgs = c ? c.messages : [];
+  return chrome()+seatBar()+'<div class="stage"><div class="chat"><div class="msgs" id="msgs">'+
+    msgs.map(function(m){
+      const who = m.role==="user" ? "You" : (m.seat || seatName(cfg.activeSeat));
+      return '<div class="bubble '+m.role+'"><span class="who">'+esc(who)+'</span>'+esc(m.content)+'</div>';
+    }).join("")+
+    (busy&&live?'<div class="bubble assistant"><span class="who">'+esc(seatName(cfg.activeSeat))+'</span><div class="muted" id="livestatus" style="font-size:.8rem">'+esc(live.status||"")+'</div><div id="livebubble">'+esc(visibleText(live.text)||"…")+'</div></div>':'')+
+    '</div><div class="composer"><textarea id="draft" rows="2" placeholder="Message…">'+esc(draft)+'</textarea>'+
+    (busy?'<button class="ghost" style="width:auto;padding:0 16px" type="button" id="stop">Stop</button>':'<button class="btn" style="width:auto;padding:0 16px" type="button" id="send">Send</button>')+
+    '</div></div></div>';
+}
+function renderDesk(){
+  const tabs=[["saved","Saved"],["import","Import"],["projects","Projects"],["connectors","Connectors"]];
+  let body="";
+  if(deskTab==="saved"){
+    const list=chats.slice().sort(function(a,b){ return b.updated-a.updated; });
+    body='<button class="btn" type="button" id="newchat">New chat</button>'+
+      (list.length?'<div class="list" style="margin-top:10px">'+list.map(function(c){
+        return '<button class="row" data-open="'+c.id+'" type="button"><span><b>'+esc(c.title)+'</b><br><span class="muted">'+new Date(c.updated).toLocaleString()+'</span></span></button>';
+      }).join("")+'</div>':'<p class="muted" style="margin-top:10px">No saved chats yet.</p>');
+  } else if(deskTab==="import"){
+    const rows=(desk.imports||[]).map(function(it){
+      return '<div class="row" style="display:block"><b>'+esc(it.name)+'</b><br><span class="muted">'+esc(it.kind)+'</span><pre style="white-space:pre-wrap;margin:8px 0 0;font:0.85rem/1.4 ui-monospace,monospace">'+esc(it.text)+'</pre></div>';
+    }).join("");
+    body='<p class="muted">Text files are read on this phone. A zip lists the names inside it. The bytes stay in this note, not in another app.</p>'+
+      '<input class="field" id="impfile" type="file" accept=".txt,.md,.json,.csv,.log,.html,.xml,.zip,text/plain"/>'+
+      '<div class="list">'+(rows||'<p class="muted">Nothing imported yet.</p>')+'</div>';
+  } else if(deskTab==="projects"){
+    const rows=(desk.projects||[]).map(function(p){
+      return '<div class="row" style="display:block"><b>'+esc(p.name)+'</b><br><span class="muted">'+esc(p.note||"")+'</span><div style="margin-top:8px"><button class="ghost" type="button" data-del-project="'+esc(p.id)+'">Remove</button></div></div>';
+    }).join("");
+    body='<label class="lbl">Project name</label><input class="field" id="proj-name" placeholder="Name"/>'+
+      '<label class="lbl">Note</label><textarea class="field" id="proj-note" rows="3" placeholder="What this project is"></textarea>'+
+      '<button class="btn" type="button" id="proj-add">Save project</button><div class="list" style="margin-top:10px">'+(rows||'<p class="muted">No projects yet.</p>')+'</div>';
+  } else {
+    body='<div class="list">'+
+      bridgeRow("Meridian Core","com.meridian.core","Alone, Chat keeps its own key and its own look.","Linked, theme, language, motion and the VPN-only switch follow the family copy. Core can hand Chat a GGUF it already has. Chat does not gain wireless debugging.")+
+      bridgeRow("Meridian Gaming","com.meridian.shell.gaming","Alone, Chat does not read temperatures or change a game.","Linked, the shared look follows the family. Gauges and tuning stay in Gaming.")+
+      bridgeRow("Parallel","com.meridian.parallel","Alone, Chat does not install packages or run Termux.","Linked, the shared look follows the family. Model downloads and tests stay in Parallel. This screen does not mount the Termux home folder.")+
+      bridgeRow("NullCloud","com.meridian.nullcloud","Alone, Chat does not edit NullCloud documents.","Linked, the shared look follows the family. Reading and notes stay in NullCloud.")+
+      '</div>';
+  }
+  return chrome()+'<div class="stage"><div class="tabs">'+tabs.map(function(t){
+    return '<button type="button" data-desk="'+t[0]+'" class="'+(deskTab===t[0]?"on":"")+'">'+t[1]+'</button>';
+  }).join("")+'</div><div class="plate">'+body+'</div></div>';
+}
+function bridgeRow(name, pkg, alone, linked){
+  const on = installed(pkg);
+  return '<div class="row" style="display:block"><b>'+esc(name)+'</b> <span class="pill">'+(on?"Installed":"Not installed")+'</span>'+
+    '<p class="muted" style="margin:8px 0 0"><b>Without the bridge.</b> '+esc(alone)+'</p>'+
+    '<p class="muted" style="margin:6px 0 0"><b>With the bridge.</b> '+esc(linked)+'</p>'+
+    '<div style="margin-top:8px"><button class="ghost" type="button" data-open-pkg="'+pkg+'">'+(on?"Open":"Open if installed")+'</button></div></div>';
+}
+function renderLibrary(){
+  const tabs=[["about","About"],["bridges","Bridges"],["faq","FAQ"],["legal","Legal"]];
+  let body="";
+  if(libTab==="about"){
+    body='<p>Meridian Chat is one room. Online uses a key you paste. Local uses a GGUF already on this phone. Seats are roles in that one reply. They are not four separate models.</p>'+
+      '<p class="muted">ICM, when it is on, asks the model to answer as Inputs, Process, and Outputs, and to label anything it does not know. That is Jake Van Clief\'s Interpretable Context Methodology as this family already writes it. Turning it on does not shrink the model. It keeps the answer in a shape a smaller model can follow.</p>'+
+      '<p class="muted">This build leaves every control unlocked. A paid VPN and locked bridges are not for sale here.</p>';
+  } else if(libTab==="bridges"){
+    body='<div class="list">'+
+      bridgeRow("Meridian Core","com.meridian.core","Chat works with the key and model on this phone.","Shared look, and a model Core already shares. No wireless debugging.")+
+      bridgeRow("Parallel","com.meridian.parallel","Chat does not download or test models.","Open Parallel for downloads, Termux, and tests.")+
+      bridgeRow("Meridian Gaming","com.meridian.shell.gaming","Chat does not tune the phone.","Shared look only.")+
+      bridgeRow("NullCloud","com.meridian.nullcloud","Chat does not read pages or PDFs.","Shared look only. Reading stays in NullCloud.")+
+      '</div>';
+  } else if(libTab==="faq"){
+    body='<p><b>Where do models go?</b><br>Parallel. Chat only points at a file that is already here, or one Core already shares.</p>'+
+      '<p><b>Does the VPN switch start a VPN?</b><br>No. It blocks Online when Android says no VPN is running. Bring the VPN you already pay for.</p>'+
+      '<p><b>Do seats run at the same time?</b><br>No. One model writes every seat you leave in the room.</p>'+
+      '<p><b>Where is the key stored?</b><br>Android Keystore, per provider. It is not written into the chat log.</p>';
+  } else {
+    body='<p>llama.cpp is MIT, copyright 2023–2026 The ggml authors, commit 33d6135. kryzz-ai is MIT, copyright 2026 Kristofers Kemers, agent loop adapted from commit 867773f. The full licence files ship beside those projects in the source tree.</p>'+
+      '<p class="muted">The software is provided as is, without warranty. Nothing on this page claims a government certification, a quantum test bench, or a result the phone did not measure.</p>';
+  }
+  return chrome()+'<div class="stage"><div class="tabs">'+tabs.map(function(t){
+    return '<button type="button" data-lib="'+t[0]+'" class="'+(libTab===t[0]?"on":"")+'">'+t[1]+'</button>';
+  }).join("")+'</div><div class="plate">'+body+'</div></div>';
+}
+function renderShell(){
+  let body = page==="desk" ? renderDesk() : page==="library" ? renderLibrary() : renderRoom();
+  return body+dock()+toastEl();
 }
 
 function renderSettings(){
   refreshKeyFlag();
   let vpn = false; try{ vpn = !!(MeridianPhone.vpnActive && MeridianPhone.vpnActive()); }catch(e){}
   return '<div class="sheet" id="settingsheet"><div class="panel">'+
-    '<div class="top"><b>Settings</b><div class="spacer"></div><button class="ghost" type="button" id="closeset">Close</button></div>'+
+    '<div class="top"><b>Family</b><div class="spacer"></div><button class="ghost" type="button" id="closeset">Close</button></div>'+
+    renderFamily()+
     coreCardHtml()+
     '<p class="sec">Mode</p><div class="seg" id="modeseg">'+
     '<button type="button" data-mode="local" class="'+(cfg.mode==="local"?"on":"")+'">Local</button>'+
@@ -693,7 +829,7 @@ function renderSettings(){
     '<label class="lbl">Model id (editable)</label><input class="field" id="cfg-model" value="'+esc(provModel(cfg.provider))+'" placeholder="model id"/>'+
     '<label class="lbl">API key</label><input class="field" id="cfg-key" type="password" autocomplete="off" placeholder="'+(keyPresent?"Saved (encrypted). Paste to replace":"Paste key, stored with Android Keystore")+'" value=""/>'+
     '<p class="muted" style="font-size:.8rem" id="keyline">'+(keyPresent?'<span class="ok">Key for this provider on device (encrypted).</span>':'No key saved for this provider yet.')+' Each provider has its own key. Keys never appear in logs.</p>'+
-    '<div class="toggle"><span>Online only when VPN is active'+(vpn?' <span class="ok">· VPN on</span>':' <span class="muted">· VPN off</span>')+'</span>'+
+    '<div class="toggle"><span>Block online unless a VPN is already running'+(vpn?' <span class="ok">· VPN on</span>':' <span class="muted">· VPN off</span>')+'</span>'+
     '<input type="checkbox" id="cfg-vpn" '+(cfg.vpnOnly?"checked":"")+'/></div>'+
     '<label class="lbl">Per-turn cost cap (USD, 0 = off)</label>'+
     '<input class="field" id="cfg-cap" inputmode="decimal" value="'+esc(String(cfg.maxUsdPerTurn??0.25))+'"/>'+
@@ -703,12 +839,14 @@ function renderSettings(){
     '<div id="localbox" class="'+(cfg.mode==="local"?"":"hidden")+'"></div>'+
     '<label class="lbl">Quality (both modes)</label><select class="field" id="cfg-quality"><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="max">Max (review)</option></select>'+
     '<label class="lbl">Step budget (tool rounds)</label><input class="field" id="cfg-budget" inputmode="numeric" value="'+esc(String(cfg.stepBudget||16))+'"/>'+
-    '<p class="sec">Open-source licences</p><div class="muted" style="font-size:.85rem">'+
-    '<p><b>llama.cpp</b> (MIT) — Copyright (c) 2023-2026 The ggml authors. On-device inference engine, commit 33d6135. See third_party/llama.cpp/LICENSE.</p>'+
-    '<p><b>kryzz-ai</b> (MIT) — Copyright (c) 2026 Kristofers Kemers. Agent loop adapted from commit 867773f. See third_party/kryzz-ai/LICENSE.</p>'+
-    '<p>Recommended models: Qwen2.5 Instruct GGUF (Apache-2.0, Alibaba Cloud), downloaded only when you tap Download.</p>'+
-    '<p>MIT licence: Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p></div>'+
-    '<p class="sec">Look (shared family prefs)</p>'+
+    '<div class="toggle"><span>ICM answers (Inputs, Process, Outputs)</span><input type="checkbox" id="cfg-icm" '+(cfg.icm!==false?"checked":"")+'/></div>'+
+    '<p class="muted">Seats share the one model you selected. "In" means that role is included in the next reply.</p>'+
+    '<div class="list">'+(cfg.seats||[]).map(function(s){
+      return '<div class="row"><span>'+esc(s.name)+'</span><input type="checkbox" data-stay="'+esc(s.id)+'" '+(s.stay?"checked":"")+'/></div>';
+    }).join("")+'</div>'+
+    '<div style="display:flex;gap:8px"><input class="field" id="seat-name" placeholder="Add a seat" style="margin:0"/><button class="ghost" type="button" id="seat-add" style="width:auto">Add</button></div>'+
+    '<p class="sec">Look</p>'+
+    '<div class="seg"><button type="button" id="zoom-out">Smaller</button><button type="button" id="zoom-in">Larger</button></div>'+
     '<label class="lbl">Theme</label><select class="field" id="p-theme"><option value="oled">OLED</option><option value="dark">Dark</option><option value="light">Light</option></select>'+
     '<label class="lbl">Motion</label><select class="field" id="p-motion"><option value="system">System</option><option value="on">On</option><option value="off">Off</option></select>'+
     '<label class="lbl">Language</label><select class="field" id="p-lang"><option value="en">English</option><option value="hr">Hrvatski</option><option value="de">Deutsch</option></select>'+
@@ -729,7 +867,7 @@ function coreCardHtml(){
 function paint(){
   applyChrome();
   const root = document.getElementById("app");
-  let html = view.name==="chat" ? renderChat(view.id) : renderHome();
+  let html = renderShell();
   if(sheet==="settings") html += renderSettings();
   root.innerHTML = html;
   if(window.MeridianCoreCard) MeridianCoreCard.wire(root, prefs.lang, null);
@@ -739,17 +877,71 @@ function paint(){
 
 function bind(){
   const ns = document.getElementById("newchat");
-  if(ns) ns.onclick = ()=>{ const c={ id:uid(), title:"New chat", updated:Date.now(), messages:[] }; chats.unshift(c); saveChats(chats); view={name:"chat",id:c.id}; draft=""; paint(); };
-  document.querySelectorAll("[data-open]").forEach(b=> b.onclick=()=>{ view={name:"chat",id:b.getAttribute("data-open")}; draft=""; paint(); });
+  if(ns) ns.onclick = ()=>{ const c={ id:uid(), title:"New chat", updated:Date.now(), messages:[], seat:cfg.activeSeat }; chats.unshift(c); saveChats(chats); page="room"; view={name:"room",id:c.id}; draft=""; paint(); };
+  document.querySelectorAll("[data-open]").forEach(b=> b.onclick=()=>{ page="room"; view={name:"room",id:b.getAttribute("data-open")}; draft=""; paint(); });
+  document.querySelectorAll("[data-page]").forEach(b=> b.onclick=()=>{ page=b.getAttribute("data-page"); paint(); });
+  document.querySelectorAll("[data-desk]").forEach(b=> b.onclick=()=>{ deskTab=b.getAttribute("data-desk"); paint(); });
+  document.querySelectorAll("[data-lib]").forEach(b=> b.onclick=()=>{ libTab=b.getAttribute("data-lib"); paint(); });
+  document.querySelectorAll("[data-seat]").forEach(b=> b.onclick=()=>{ cfg.activeSeat=b.getAttribute("data-seat"); saveCfg(cfg); paint(); });
+  document.querySelectorAll("[data-open-pkg]").forEach(b=> b.onclick=()=> openPkg(b.getAttribute("data-open-pkg")));
+  document.querySelectorAll("[data-stay]").forEach(b=> b.onchange=()=>{
+    const id=b.getAttribute("data-stay");
+    cfg.seats.forEach(function(s){ if(s.id===id) s.stay=!!b.checked; });
+    saveCfg(cfg);
+  });
+  const seatAdd=document.getElementById("seat-add");
+  if(seatAdd) seatAdd.onclick=()=>{
+    const el=document.getElementById("seat-name");
+    const name=(el&&el.value||"").trim();
+    if(!name) return;
+    cfg.seats.push({ id:uid(), name:name.slice(0,32), stay:true });
+    saveCfg(cfg); paint(); queueMicrotask(fillSettings);
+  };
+  const zin=document.getElementById("zoom-in");
+  const zout=document.getElementById("zoom-out");
+  function zoom(d){ prefs.uiScale=Math.max(0.85, Math.min(1.35, Math.round(((prefs.uiScale||1)+d)*100)/100)); savePrefs(prefs); applyChrome(); }
+  if(zin) zin.onclick=()=> zoom(0.1);
+  if(zout) zout.onclick=()=> zoom(-0.1);
+  const imp=document.getElementById("impfile");
+  if(imp) imp.onchange=function(){
+    const f=imp.files&&imp.files[0]; if(!f) return;
+    const reader=new FileReader();
+    reader.onload=function(){
+      const buf=reader.result;
+      let kind="text"; let text="";
+      if(/\.zip$/i.test(f.name) || f.type==="application/zip"){
+        kind="zip";
+        text=zipNames(buf).slice(0,40).join("\n") || "No names were readable in this zip.";
+      } else {
+        text=new TextDecoder("utf-8",{fatal:false}).decode(new Uint8Array(buf)).slice(0,80000);
+      }
+      desk.imports.unshift({ id:uid(), name:f.name, kind:kind+" · "+fmtBytes(f.size), text:text });
+      desk.imports=desk.imports.slice(0,30);
+      saveDesk(desk); paint();
+    };
+    reader.readAsArrayBuffer(f);
+  };
+  const padd=document.getElementById("proj-add");
+  if(padd) padd.onclick=()=>{
+    const name=((document.getElementById("proj-name")||{}).value||"").trim();
+    const note=((document.getElementById("proj-note")||{}).value||"").trim();
+    if(!name){ toast("Name the project"); return; }
+    desk.projects.unshift({ id:uid(), name:name.slice(0,80), note:note.slice(0,500) });
+    saveDesk(desk); paint();
+  };
+  document.querySelectorAll("[data-del-project]").forEach(b=> b.onclick=()=>{
+    const id=b.getAttribute("data-del-project");
+    desk.projects=desk.projects.filter(function(p){ return p.id!==id; });
+    saveDesk(desk); paint();
+  });
   /* family rows are handled by MeridianFamilyUi */
   const os=document.getElementById("openset"); if(os) os.onclick=()=>{ sheet="settings"; paint(); queueMicrotask(fillSettings); };
   const cs=document.getElementById("closeset"); if(cs) cs.onclick=()=>{ sheet=null; paint(); };
-  const back=document.getElementById("back"); if(back) back.onclick=()=>{ view={name:"home"}; paint(); };
   const send=document.getElementById("send");
   const ta=document.getElementById("draft");
   if(ta) ta.oninput=()=>{ draft=ta.value; };
   if(send) send.onclick=()=> doSend();
-  const wipe=document.getElementById("wipe"); if(wipe) wipe.onclick=()=>{ if(confirm("Delete all chats?")){ chats=[]; saveChats(chats); sheet=null; view={name:"home"}; paint(); }};
+  const wipe=document.getElementById("wipe"); if(wipe) wipe.onclick=()=>{ if(confirm("Delete all chats?")){ chats=[]; saveChats(chats); sheet=null; view={name:"room",id:null}; page="room"; paint(); }};
   document.querySelectorAll("#modeseg [data-mode]").forEach(b=> b.onclick=()=>{
     cfg.mode=b.getAttribute("data-mode");
     document.querySelectorAll("#modeseg button").forEach(x=>x.classList.toggle("on", x===b));
@@ -865,34 +1057,45 @@ function wireHf(box, vpn){
   const tc=document.getElementById("hf-token-clear"); if(tc) tc.onclick=()=>{ try{ MeridianPhone.hfSetToken(""); }catch(e){} toast("Token removed"); paintLocalBox(); };
 }
 
+function zipNames(buf){
+  try{
+    const u=new Uint8Array(buf);
+    const view=new DataView(buf);
+    let eocd=-1;
+    const start=Math.max(0, u.length-66000);
+    for(let i=u.length-22;i>=start;i--){
+      if(u[i]===0x50 && u[i+1]===0x4b && u[i+2]===0x05 && u[i+3]===0x06){ eocd=i; break; }
+    }
+    if(eocd<0) return [];
+    const count=view.getUint16(eocd+10, true);
+    let p=view.getUint32(eocd+16, true);
+    const names=[];
+    for(let n=0;n<count && n<40 && p+46<u.length;n++){
+      if(u[p]!==0x50 || u[p+1]!==0x4b || u[p+2]!==0x01 || u[p+3]!==0x02) break;
+      const len=view.getUint16(p+28, true);
+      const extra=view.getUint16(p+30, true);
+      const comment=view.getUint16(p+32, true);
+      names.push(new TextDecoder("utf-8",{fatal:false}).decode(u.subarray(p+46, p+46+len)));
+      p += 46+len+extra+comment;
+    }
+    return names;
+  }catch(e){ return []; }
+}
 function paintLocalBox(){
   const box=document.getElementById("localbox"); if(!box) return;
   let st={}; try{ st=JSON.parse(MeridianPhone.localEngineStatus()||"{}"); }catch(e){}
   const c=st.config||{};
-  let h='<p class="sec">Local model</p>';
+  let h='<p class="sec">Model on this phone</p>';
+  h+='<p class="muted">Downloads and tests live in Parallel. Chat uses a model that is already here.</p>';
   if(!st.available){ h+='<p class="warn">On-device engine unavailable: '+esc(st.reason||"unknown")+'</p>'; box.innerHTML=h; return; }
-  h+='<p class="muted" style="font-size:.85rem">Phone: '+esc(String(st.ramGb))+' GB RAM, '+st.cores+' cores ('+st.fastCores+' fast). Battery '+Number(st.batteryC||0).toFixed(0)+' °C.</p>';
-  h+='<p>'+(c.source?'<span class="ok">Selected:</span> '+esc(c.sourceName||"model"):'<span class="warn">No model selected.</span>')+(st.loaded?' <span class="muted">· loaded ('+esc(st.loadedDesc||"")+')</span>':'')+'</p>';
+  h+='<p>'+(c.source?'<span class="ok">In use:</span> '+esc(c.sourceName||"model"):'<span class="warn">No model selected.</span>')+(st.loaded?' <span class="muted">· loaded ('+esc(st.loadedDesc||"")+')</span>':'')+'</p>';
   if((st.coreModels||[]).length){
     h+='<p class="sec">From Meridian Core</p><div class="list">'+st.coreModels.map((m,i)=>'<div class="row" style="display:block"><b>'+esc(m.name)+'</b> <span class="muted" style="font-size:.8rem">'+esc(m.quant||"")+' · '+fmtBytes(m.bytes)+'</span><div style="margin-top:6px"><button class="ghost" type="button" data-lm-core="'+i+'">Use shared model</button></div></div>').join("")+'</div>';
   } else if(st.coreInstalled){
     h+='<p class="muted" style="font-size:.8rem">Meridian Core is installed but shares no models yet.</p>';
   }
-  h+='<button class="ghost" type="button" id="lm-pick" style="width:100%;margin:6px 0">Add from storage (GGUF)…</button>';
-  h+='<p class="sec">Recommended downloads</p><div class="list">';
-  (st.models||[]).forEach(m=>{
-    let act;
-    if(m.downloaded) act='<button class="ghost" type="button" data-lm-use="'+m.id+'">Use</button> <button class="ghost" type="button" data-lm-del="'+m.id+'">Delete</button>';
-    else if(localUi.dl && localUi.dl.id===m.id) act='<span class="pill">'+(localUi.dl.state==="verify"?"Verifying…":Math.floor(100*(localUi.dl.done||0)/(localUi.dl.total||1))+"%")+'</span> <button class="ghost" type="button" id="lm-cancel">Cancel</button>';
-    else if(localUi.probe && localUi.probe.id===m.id && localUi.probe.ok) act='<button class="btn" type="button" style="width:auto;padding:0 12px" data-lm-dl="'+m.id+'">Download '+fmtBytes(localUi.probe.bytes)+'</button>';
-    else act='<button class="ghost" type="button" data-lm-probe="'+m.id+'">Get ('+fmtBytes(m.bytes)+')</button>';
-    h+='<div class="row" style="display:block"><b>'+esc(m.label)+'</b>'+(m.recommended?' <span class="pill">best for this phone</span>':'')+
-       '<br><span class="muted" style="font-size:.8rem">'+esc(m.note)+' Needs ~'+m.minRamGb+' GB RAM.'+(m.partialBytes>0&&!m.downloaded?' Partial: '+fmtBytes(m.partialBytes)+' (resumes).':'')+'</span><div style="margin-top:6px">'+act+'</div></div>';
-  });
-  h+='</div>';
-  if(localUi.probe && !localUi.probe.ok) h+='<p class="warn">'+esc(localUi.probe.message||"Size check failed")+'</p>';
-  h+='<p class="muted" style="font-size:.8rem">Downloads come from huggingface.co only after you confirm the size. Files are checked with SHA-256 and kept in app storage.'+(cfg.vpnOnly?' VPN-only is on: downloads need a VPN too.':'')+'</p>';
-  h+=hfSection(st);
+  h+='<button class="ghost" type="button" id="lm-pick" style="width:100%;margin:6px 0">Use a GGUF already on this phone</button>';
+  h+='<button class="ghost" type="button" id="open-parallel" style="width:100%;margin:6px 0">Open Parallel for downloads and tests</button>';
   h+='<p class="sec">Performance</p>'+
     '<label class="lbl">Threads (default '+st.defaultThreads+')</label><input class="field" id="lm-threads" inputmode="numeric" value="'+esc(String(c.nThreads||st.defaultThreads))+'"/>'+
     '<label class="lbl">Context tokens (default '+st.defaultCtx+')</label><select class="field" id="lm-ctx">'+[1024,2048,4096,8192,16384].map(v=>'<option value="'+v+'"'+(v===c.nCtx?' selected':'')+'>'+v+'</option>').join("")+'</select>'+
@@ -902,15 +1105,9 @@ function paintLocalBox(){
     '<button class="ghost" type="button" id="lm-apply" style="width:100%;margin:6px 0">Apply performance settings</button>'+
     '<button class="ghost" type="button" id="lm-reset" style="width:100%">Reset to phone defaults</button>';
   box.innerHTML=h;
-  const vpn=()=>!!cfg.vpnOnly;
-  wireHf(box, vpn);
   box.querySelectorAll("[data-lm-core]").forEach(b=> b.onclick=()=>{ const m=st.coreModels[Number(b.getAttribute("data-lm-core"))]; let ok=false; try{ ok=MeridianPhone.localUseCore(m.uri, m.name); }catch(e){} toast(ok?"Using Core model":"Core model not accepted"); paintLocalBox(); });
   const pick=document.getElementById("lm-pick"); if(pick) pick.onclick=()=>{ try{ MeridianPhone.localPickModel(); }catch(e){} };
-  box.querySelectorAll("[data-lm-probe]").forEach(b=> b.onclick=()=>{ localUi.probe={id:b.getAttribute("data-lm-probe"), ok:false, message:"Checking size…"}; paintLocalBox(); try{ MeridianPhone.localProbeModel(b.getAttribute("data-lm-probe"), vpn()); }catch(e){} });
-  box.querySelectorAll("[data-lm-dl]").forEach(b=> b.onclick=()=>{ const id=b.getAttribute("data-lm-dl"); localUi.dl={id:id,state:"download",done:0,total:1}; paintLocalBox(); try{ MeridianPhone.localDownloadModel(id, vpn()); }catch(e){} });
-  box.querySelectorAll("[data-lm-use]").forEach(b=> b.onclick=()=>{ try{ MeridianPhone.localUseDownloaded(b.getAttribute("data-lm-use")); }catch(e){} toast("Model selected"); paintLocalBox(); });
-  box.querySelectorAll("[data-lm-del]").forEach(b=> b.onclick=()=>{ if(confirm("Delete this downloaded model?")){ try{ MeridianPhone.localDeleteDownloaded(b.getAttribute("data-lm-del")); }catch(e){} paintLocalBox(); } });
-  const cancel=document.getElementById("lm-cancel"); if(cancel) cancel.onclick=()=>{ try{ MeridianPhone.localDownloadCancel(); }catch(e){} };
+  const par=document.getElementById("open-parallel"); if(par) par.onclick=()=> openPkg("com.meridian.parallel");
   const apply=document.getElementById("lm-apply"); if(apply) apply.onclick=()=>{
     const o={ nThreads:Number(document.getElementById("lm-threads").value)||st.defaultThreads, nCtx:Number(document.getElementById("lm-ctx").value)||st.defaultCtx,
       maxTokens:Number(document.getElementById("lm-maxtok").value)||768, maxBatteryC:Number(document.getElementById("lm-heat").value)||45 };
@@ -932,6 +1129,7 @@ function saveSettings(){
   if(urlEl) cfg.baseUrl=urlEl.value.trim();
   if(capEl) cfg.maxUsdPerTurn=Math.max(0, Number(capEl.value)||0);
   if(vpnEl) cfg.vpnOnly=!!vpnEl.checked;
+  const icmEl=document.getElementById("cfg-icm"); if(icmEl) cfg.icm=!!icmEl.checked;
   const qEl=document.getElementById("cfg-quality"); if(qEl) cfg.quality=qEl.value||"balanced";
   const bEl=document.getElementById("cfg-budget"); if(bEl) cfg.stepBudget=Math.max(4, Math.min(24, Number(bEl.value)||16));
   const ml=document.getElementById("cfg-modellist"); if(ml && ml.value && cfg.provider==="openrouter") { cfg.model=ml.value; const mi=document.getElementById("cfg-model"); if(mi) mi.value=ml.value; }
@@ -956,7 +1154,12 @@ function saveSettings(){
 }
 
 async function doSend(){
-  const c = chats.find(x=>x.id===view.id); if(!c||busy) return;
+  if(busy) return;
+  if(!view.id || !chats.some(function(x){ return x.id===view.id; })){
+    const c0={ id:uid(), title:"New chat", updated:Date.now(), messages:[], seat:cfg.activeSeat };
+    chats.unshift(c0); view={name:"room", id:c0.id};
+  }
+  const c = chats.find(x=>x.id===view.id); if(!c) return;
   const text = (draft||"").trim(); if(!text) return;
   const blocked = contentBlocked(text);
   draft=""; busy=true; paint();
@@ -972,7 +1175,7 @@ async function doSend(){
   live = null;
   const outBlock = contentBlocked(reply);
   if(outBlock) reply = outBlock;
-  c.messages.push({ role:"assistant", content:reply, ts:Date.now() });
+  c.messages.push({ role:"assistant", content:reply, ts:Date.now(), seat:seatName(cfg.activeSeat) });
   c.updated=Date.now(); saveChats(chats); busy=false; paint();
 }
 

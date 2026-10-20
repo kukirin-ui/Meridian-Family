@@ -34,7 +34,7 @@
     background: #102038;
   }
   html[data-theme="oled"] {
-    --bg:#000000; --fg:#E4E2DC; --muted:#8A8A8A; --line:rgba(255,255,255,.16);
+    --bg:#000000; --fg:#F4F1EA; --muted:#D4D0C8; --line:rgba(255,255,255,.16);
     --card:#000000; --plate:#000000; --field:#000000; --navbg:#000000;
     --header:#000000; --win:#000000; --ico:#E4E2DC; --chip:#000000; --top:#000000;
     --ink:#000000; --termbg:#000000; --termfg:#E4E2DC; --track:#1A1A1A;
@@ -99,7 +99,7 @@
   .btn.pay { background: var(--btn); color: var(--btnfg); border-color: var(--btn); }
   #moreback, #shelfback { align-self: flex-start; width: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; }
   #moreback::before, #shelfback::before { content: ""; width: 8px; height: 8px; border-left: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg); margin-left: 2px; }
-  #main { flex: 1; min-height: 0; overflow: hidden; overflow-x: hidden; display: flex; flex-direction: column; padding: 8px 8px calc(66px + env(safe-area-inset-bottom)); }
+  #main { flex: 1; min-height: 0; overflow: hidden; overflow-x: hidden; display: flex; flex-direction: column; padding: 8px 8px calc(84px + env(safe-area-inset-bottom)); }
   body.console #main { padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
   body.ime #main { padding-bottom: calc(20px + var(--kb, 0px)); }
   body.ime nav { visibility: hidden; }
@@ -618,7 +618,7 @@
       ".mfam-sheet .muted{color:#D0D4DC}",
       ".mfam-actions{display:flex;gap:8px;flex-wrap:wrap}",
       ".mfam-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:inherit;font:inherit}",
-      "html[data-family] nav{left:16px!important;right:16px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important}",
+      "@media (max-width:719px){html[data-family] nav{left:8px!important;right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}html[data-family] #main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}}",
       "html[data-family] #dock{left:16px!important;right:16px!important}",
       "html[data-family] #main,html[data-family] #app{padding-left:12px;padding-right:12px}",
       "html[data-family] .plate,html[data-family] .studio-card,html[data-family] article.plate{padding:16px}",

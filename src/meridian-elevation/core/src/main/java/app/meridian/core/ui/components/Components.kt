@@ -1,11 +1,5 @@
 package app.meridian.core.ui.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,9 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -61,7 +53,7 @@ fun MLogo(logoSize: Dp = 40.dp) {
     }
 }
 
-/** Bright panel. The page behind it stays as it is. Words on the panel are ink. */
+/** Dark panel. White type on a still geometric grid. */
 @Composable
 fun MCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val core = LocalCoreColors.current
@@ -103,13 +95,18 @@ fun MCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 }
 
 private fun DrawScope.drawMysticGlow(glow: Color) {
-    val pad = 8.dp.toPx()
-    drawRoundRect(
-        color = glow.copy(alpha = 0.28f),
-        topLeft = Offset(-pad, -pad),
-        size = Size(size.width + pad * 2f, size.height + pad * 2f),
-        cornerRadius = CornerRadius(24.dp.toPx(), 24.dp.toPx())
-    )
+    val step = 28.dp.toPx()
+    val line = glow.copy(alpha = 0.10f)
+    var x = 0f
+    while (x <= size.width) {
+        drawLine(line, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
+        x += step
+    }
+    var y = 0f
+    while (y <= size.height) {
+        drawLine(line, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+        y += step
+    }
 }
 
 @Composable
@@ -283,18 +280,10 @@ fun CoreNav(selected: Screen, onSelect: (Screen) -> Unit) {
     }
 }
 
-/** Ambient core glow: slow breathing light from the centre. Not drawn at all when motion is reduced. */
+/** Still wash behind the page. Core does not pulse. */
 @Composable
 fun GlowBackground(modifier: Modifier = Modifier) {
-    if (CoreState.reduceMotion) return
-    val transition = rememberInfiniteTransition(label = "core-glow")
-    val alpha by transition.animateFloat(
-        initialValue = 0.04f,
-        targetValue = 0.12f,
-        animationSpec = infiniteRepeatable(tween(6000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "core-glow-alpha"
-    )
-    Box(modifier.drawBehind { drawCoreGlow(alpha) })
+    Box(modifier.drawBehind { drawCoreGlow(0.06f) })
 }
 
 private fun DrawScope.drawCoreGlow(alpha: Float) {
