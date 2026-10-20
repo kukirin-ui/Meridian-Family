@@ -1,5 +1,7 @@
 package app.meridian.core.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -7,11 +9,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.meridian.core.BuildConfig
 import app.meridian.core.R
 import app.meridian.core.ui.components.LabeledValue
+import app.meridian.core.ui.components.MButton
 import app.meridian.core.ui.components.MCard
 import app.meridian.core.ui.components.SubHeader
 
@@ -47,6 +51,21 @@ fun AboutScreen(onBack: () -> Unit) {
             Text(stringResource(R.string.about_privacy), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.about_privacy_body), style = MaterialTheme.typography.bodyMedium)
+        }
+
+        MCard {
+            val context = LocalContext.current
+            Text(stringResource(R.string.about_support), style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.about_support_body), style = MaterialTheme.typography.bodyMedium)
+            Spacer(Modifier.height(8.dp))
+            MButton(stringResource(R.string.about_support_mail), primary = false, onClick = {
+                val intent = Intent(
+                    Intent.ACTION_SENDTO,
+                    Uri.parse("mailto:kalyx.solutions@proton.me?subject=Meridian%20Core%20support")
+                )
+                runCatching { context.startActivity(intent) }
+            })
         }
     }
 }

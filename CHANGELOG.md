@@ -1,5 +1,13 @@
 # Changelog
 
+## Parallel 1.1.8 will not pile a hot build
+
+Plan suggests a build from the RAM this phone reports. A small phone gets Python, Git, SQLite, Fastfetch, and Repair. A larger phone can also be offered Node, Scout, a compiler, or Debian. Nothing in that list runs until Run is pressed. One command still runs at a time. A plan keeps at most 8 steps and stops on the first failure. A battery sensor at the heat stop, or a chip sensor at the pause temperature, refuses a new install, compile, distro install, model download, or llama start. If a package install stops on a lock or a half-finished configure, Parallel runs that finish once and does not loop. A missing tool, a mirror change, and Vulkan repair stay on a button. Any other error is left as it is.
+
+Chat 1.5.3, Gaming 1.4.2, NullCloud 1.0.6, and Core 1.4.5 open copyright and support at kalyx.solutions@proton.me. Gaming already showed that address. The button now opens it. Core's pairing help opens the same address.
+
+Parallel 1.1.8 (10), Chat 1.5.3 (11), Gaming 1.4.2 (11), NullCloud 1.0.6 (8), and Core 1.4.5 (11) install over the copies already on the phone. Same debug certificate. The five APKs are in `site/Meridian-Family.zip`.
+
 ## Chat 1.5.2 calls each seat on its own
 
 The seat you tap runs first. Every seat marked In runs after it, one call after another. An online seat sends its own provider and model id. A local seat uses the one GGUF already loaded on the phone, the same file as every other local seat. The desk Termux tab lists and reads the Termux home. It does not install packages. Family settings can write a VPN config you paste into that home as meridian-vpn.conf. Chat does not start a tunnel. Online still waits until Android already reports a VPN.

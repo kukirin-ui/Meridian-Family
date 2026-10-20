@@ -866,7 +866,7 @@ function settingsView() {
       '<div class="setrow"><div class="k">' + esc(t("haptics")) + '</div>' + seg("haptics", [["true", t("on")], ["false", t("off")]]) + '</div>' +
       '<div class="setrow"><div class="k">' + esc(t("notices")) + '</div>' + seg("notices", [["true", t("on")], ["false", t("off")]]) + '</div>' +
       '<p class="muted">' + esc(t("sharedNote")) + '</p>' +
-    '</article><article class="plate"><p class="sec">' + esc(t("about")) + '</p><p class="muted">' + esc(t("privacy")) + '</p><div>' + kv(t("version"), ver) + kv("License", "MIT") + '</div></article></div>');
+    '</article><article class="plate"><p class="sec">' + esc(t("about")) + '</p><p class="muted">' + esc(t("privacy")) + '</p><p class="muted">Copyright and support</p><button class="btn" type="button" id="supportmail">kalyx.solutions@proton.me</button><div>' + kv(t("version"), ver) + kv("License", "MIT") + '</div></article></div>');
 }
 
 const VIEWS = { home: homeView, read: readView, library: libraryView, tools: toolsView, settings: settingsView };
@@ -1063,6 +1063,7 @@ document.addEventListener("click", function (ev) {
     case "libcopy": if (Phone && state.openItem) { Phone.copy(state.openItem.summary || state.openItem.content || ""); toast(t("copied")); } break;
     case "libdel": deleteItem(); break;
     case "termuxset": if (Phone) Phone.termuxSettings(); break;
+    case "supportmail": if (Phone && Phone.openUrl) Phone.openUrl("mailto:kalyx.solutions@proton.me?subject=NullCloud%20support"); break;
     case "gettoken": if (Phone) Phone.termux("token"); break;
     case "saveconn": {
       const srv = document.getElementById("srv").value;

@@ -941,7 +941,8 @@ function renderLibrary(){
       '<p><b>Where is the key stored?</b><br>Android Keystore, per provider. It is not written into the chat log.</p>';
   } else {
     body='<p>llama.cpp is MIT, copyright 2023–2026 The ggml authors, commit 33d6135. kryzz-ai is MIT, copyright 2026 Kristofers Kemers, agent loop adapted from commit 867773f. The full licence files ship beside those projects in the source tree.</p>'+
-      '<p class="muted">The software is provided as is, without warranty. Nothing on this page claims a government certification, a quantum test bench, or a result the phone did not measure.</p>';
+      '<p class="muted">The software is provided as is, without warranty. Nothing on this page claims a government certification, a quantum test bench, or a result the phone did not measure.</p>'+
+      '<p class="muted">Copyright and support</p><button class="btn" type="button" id="supportmail">kalyx.solutions@proton.me</button>';
   }
   return chrome()+'<div class="stage"><div class="tabs">'+tabs.map(function(t){
     return '<button type="button" data-lib="'+t[0]+'" class="'+(libTab===t[0]?"on":"")+'">'+t[1]+'</button>';
@@ -1029,6 +1030,11 @@ function bind(){
     else paint();
   });
   document.querySelectorAll("[data-lib]").forEach(b=> b.onclick=()=>{ libTab=b.getAttribute("data-lib"); paint(); });
+  const supportmail=document.getElementById("supportmail");
+  if(supportmail) supportmail.onclick=function(){
+    try { MeridianPhone.open("mailto:kalyx.solutions@proton.me?subject=Meridian%20Chat%20support"); }
+    catch(e) { toast("Mail did not open"); }
+  };
   document.querySelectorAll("[data-seat]").forEach(b=> b.onclick=()=>{
     cfg.activeSeat=b.getAttribute("data-seat");
     const s=activeSeat();
