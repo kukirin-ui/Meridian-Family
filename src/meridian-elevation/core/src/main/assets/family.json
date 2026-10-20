@@ -20,11 +20,11 @@
       "name": "Meridian Gaming",
       "accent": "#FF5A1F",
       "versionName": "1.4.0",
-      "versionCode": 8,
-      "size": 1062576,
-      "sha256": "9375fad5d50f200702ebb1fa226cb830a7fd02b605ca407a21a0f8cc5dedf0fb",
+      "versionCode": 9,
+      "size": 1062388,
+      "sha256": "81cfe5a15e4b1ef847208fd07804173f8d49d970bbd477b8b97dcb1fb1bc1246",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianGaming.apk",
-      "changelog": "Phone monitoring and tuning. The shell now opens its own screen instead of stopping on launch.",
+      "changelog": "Phone monitoring and tuning. Version 9 opens instead of stopping on launch.",
       "purpose": "Phone monitoring and game tuning"
     },
     {
@@ -46,11 +46,11 @@
       "name": "Meridian Chat",
       "accent": "#8B6CFF",
       "versionName": "1.5.0",
-      "versionCode": 7,
-      "size": 5402063,
-      "sha256": "dd7e74218cd792fd95898ebc2e444d08e776602d5970818f9ae8537f9fb01c90",
+      "versionCode": 8,
+      "size": 5401875,
+      "sha256": "2673600f78519b277db56b24303d8eee5910591245ce809f9401c6929e698db0",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianChat.apk",
-      "changelog": "Local and online chat. The shell now opens its own screen instead of stopping on launch.",
+      "changelog": "Local and online chat. Version 8 opens instead of stopping on launch.",
       "purpose": "Local and online chat"
     },
     {
@@ -59,11 +59,11 @@
       "name": "NullCloud",
       "accent": "#22D3A6",
       "versionName": "1.0.4",
-      "versionCode": 5,
-      "size": 50034,
-      "sha256": "f20cf0f7c890a795069091876be7270502aa32daf4e5097836363fe6e5fe519d",
+      "versionCode": 6,
+      "size": 49846,
+      "sha256": "68223b4857bf613b589dabf5b4a8432f124c37b653b2022f5bca9e28a1ac4a93",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/NullCloud.apk",
-      "changelog": "On-device reading. Summaries stay on this phone.",
+      "changelog": "On-device reading. Version 6 opens instead of stopping on launch.",
       "purpose": "On-device reading"
     }
   ]

@@ -1,5 +1,17 @@
 # Changelog
 
+## Gaming, Chat, and NullCloud stay open
+
+The builds that showed “keeps stopping” died before the screen existed.
+
+Gaming and Chat asked for the application context inside the activity constructor, before Android had attached one. That lookup now keeps the activity context until the application context exists. Gaming also built two helper objects by calling `Object`’s constructor; those helpers now have their own constructors.
+
+NullCloud mixed a text value and a number in one register on the launch path. Android rejected the whole activity. The notification flags now use their own register.
+
+Checked on an Android 14 emulator: Gaming, NullCloud, and Chat each reach the resumed activity and the process stays up. Chat’s model libraries are arm64-only, so that emulator check used a copy without them. The downloadable Chat package still includes the libraries.
+
+These builds use the same debug certificate as the shells already on the phone, with a higher version code: Gaming 9, Chat 8, NullCloud 6. Install each one over the copy that stops. Core and Parallel are unchanged.
+
 ## Gaming, Chat, and Parallel open again
 
 Those three shells allocated a `WebViewClient` subclass and then called `WebViewClient`’s constructor directly. Android rejects that, so the activity died in `onCreate` before the page existed. Each client now has its own constructor. The asset page is allowed to load, file access for that page is on, and a renderer death reloads `file:///android_asset/www/index.html` at most twice instead of leaving a dead view or taking the process down.
@@ -26,7 +38,6 @@ Core, Parallel, Gaming, Chat, and NullCloud stay separate installable apps. The 
 
 ## Still open
 
-- No emulator was available here, so the shell fix was checked from the bytecode and the packaged APKs, not by launching them on a phone.
-- Catalog URLs point at `main`. They 404 until this branch is merged.
+- Catalog URLs point at `main`. They 404 until this branch is merged. The installed Core package still embeds the previous catalog; this branch’s `family.json` lists the new Gaming, Chat, and NullCloud hashes.
 - Parallel’s planned extension cards (Watchers, Daily brief, Remote helper) still say coming soon. They are not separate apps, so they were left as they are.
 - Gaming still has an unused `parallelSoon` translation string. The screen that used it now shows the download row.
