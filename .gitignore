@@ -1,4 +1,7 @@
 # Extracted sale copies. Signed APKs published for download live in site/apk.
+# Signing keys stay off the download package and out of the tree.
+*.keystore
+*.jks
 /apps/
 /family/
 
