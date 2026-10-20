@@ -45,12 +45,12 @@
       "package": "com.meridian.chat",
       "name": "Meridian Chat",
       "accent": "#8B6CFF",
-      "versionName": "1.5.4",
-      "versionCode": 12,
+      "versionName": "1.5.5",
+      "versionCode": 13,
       "size": 5414218,
-      "sha256": "47e93676333fe99caa1be60f8a9b0568cd18054c6c02156be87bc1570dea9858",
+      "sha256": "67e1b882271fb45f56e6320487525fc918684546fd8394912612b63d61f2d4ef",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianChat.apk",
-      "changelog": "On a short sideways phone the room keeps a scrolling message list. The bottom bar stays in the column, under the text.",
+      "changelog": "New, in the room header, opens an empty chat. The message box sits on the bottom bar. The title is that chat.",
       "purpose": "Local and online chat"
     },
     {

@@ -1,5 +1,11 @@
 # Changelog
 
+## Chat 1.5.5 opens a new chat from the room
+
+New, in the room header, opens an empty chat and leaves the cursor in the message box. The box sits on the bottom bar. The header title is that chat. A second tap while the room is still empty does not create another empty chat. Desk → Saved still has New chat.
+
+Chat 1.5.5 (13) installs over the copy already on the phone. Core stays 1.4.5, Gaming 1.4.3, Parallel 1.1.9, and NullCloud 1.0.7. Same debug certificate. The five APKs are in `site/Meridian-Family.zip`.
+
 ## Short sideways screens, and a local invoice
 
 Chat 1.5.4, Gaming 1.4.3, Parallel 1.1.9, and NullCloud 1.0.7 shrink the top bar and the bottom bar when the phone is sideways and short. The bar stays under the window. Text, messages, file notes, and results scroll in the height that is left. Gaming keeps the four gauges in one row. The orange pulse stays. Parallel's console layout is the one it already had.

@@ -23,9 +23,12 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
   background-size:28px 28px}
 .ambient{display:none}
 #app{height:100dvh;display:flex;flex-direction:column;padding:calc(8px + var(--cutout)) 10px 0;position:relative;z-index:1}
-.stage{flex:1;min-height:0;overflow:auto;padding:4px 2px 12px}
-.top{display:flex;align-items:center;gap:8px;min-height:52px;flex:none}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.stage{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:4px 2px 12px}
+.stage.room{overflow:hidden;padding-bottom:4px}
+.top{display:flex;align-items:center;gap:8px;min-height:52px;flex:none;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
+.top .pill{flex:none;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .ghost{flex:none}
 .mark{width:36px;height:36px;border:1px solid #F4F1EA;border-radius:12px;display:grid;place-items:center;color:#F7F4EE;background:
   linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px),
   linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px), #101114;
@@ -45,13 +48,14 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 .muted{color:var(--muted)}
 .list{display:flex;flex-direction:column;gap:8px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--field);text-align:left;width:100%;color:inherit}
-.chat{display:flex;flex-direction:column;min-height:100%}
-.msgs{display:flex;flex-direction:column;gap:10px;padding:4px 0 12px}
+.chat{display:flex;flex-direction:column;flex:1;min-height:0}
+.msgs{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 0 12px}
+.emptychat{margin:auto 0;text-align:center;color:var(--muted)}
 .bubble{max-width:min(42rem, 88%);padding:12px 14px;border-radius:16px;border:1px solid rgba(247,244,238,.4);background:#12141a;white-space:pre-wrap;word-break:break-word;text-align:left;line-height:1.5}
 .bubble .who{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .bubble.user{align-self:flex-end;margin-left:auto;border-color:rgba(196,181,253,.55)}
 .bubble.assistant{align-self:flex-start;margin-right:auto}
-.composer{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:0;padding-top:8px;background:linear-gradient(transparent, var(--bg) 30%)}
+.composer{flex:none;display:flex;gap:8px;align-items:flex-end;position:static;padding-top:8px;background:linear-gradient(transparent, var(--bg) 30%)}
 .composer textarea{flex:1;min-height:48px;max-height:140px;resize:vertical;border-radius:14px;border:1px solid rgba(244,241,234,.55);background:var(--field);color:var(--fg);padding:12px;font:inherit}
 .sheet{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.62);display:flex;align-items:flex-end;justify-content:center}
 .sheet .panel{width:100%;max-height:92dvh;overflow:auto;background:#0c0e12;border:1px solid rgba(244,241,234,.55);border-bottom:0;border-radius:20px 20px 0 0;padding:16px 16px 28px;color:var(--fg)}
@@ -84,9 +88,8 @@ html[data-family="chat"] body nav.navdock{position:static!important;left:auto!im
   .ghost{min-height:36px}
   .seats{margin-bottom:4px}
   .seats button{min-height:28px;padding:0 8px}
-  .stage{display:flex;flex-direction:column;padding:2px 2px 4px}
-  .chat{min-height:0;flex:1}
-  .msgs{min-height:0;padding-bottom:6px}
+  .stage{padding:2px 2px 4px}
+  .msgs{padding-bottom:6px}
   .bubble{padding:8px 10px}
   .composer{padding-top:4px}
   .composer textarea{min-height:36px;max-height:72px;padding:8px}
@@ -766,10 +769,29 @@ function modePill(){
 
 function renderFamily(){ return window.MeridianFamilyUi.plate(BUILD.pkg); }
 
+function openNewChat(){
+  if(busy){ toast("This reply is still running."); return; }
+  const cur = chats.find(function(x){ return x.id===view.id; });
+  if(cur && (!cur.messages || !cur.messages.length)){
+    page="room"; view={name:"room",id:cur.id}; draft=""; paint();
+  } else {
+    const c={ id:uid(), title:"New chat", updated:Date.now(), messages:[], seat:cfg.activeSeat };
+    chats.unshift(c); saveChats(chats); page="room"; view={name:"room",id:c.id}; draft="";
+    paint();
+  }
+  const ta=document.getElementById("draft");
+  if(ta){ try{ ta.focus(); }catch(e){} }
+}
+function roomTitle(){
+  const c = chats.find(function(x){ return x.id===view.id; });
+  return c ? c.title : "New chat";
+}
 function chrome(){
   refreshKeyFlag();
-  return '<div class="top"><div class="brand"><div class="mark" aria-hidden="true">M</div><b>'+BUILD.appName+'</b></div><div class="spacer"></div>'+
-    '<span class="pill">'+modePill()+'</span><button class="ghost" type="button" id="openset">Family</button></div>';
+  const label = page==="room" ? roomTitle() : BUILD.appName;
+  const neu = page==="room" ? '<button class="ghost" type="button" id="newchat">New</button>' : "";
+  return '<div class="top"><div class="brand"><div class="mark" aria-hidden="true">M</div><b>'+esc(label)+'</b></div><div class="spacer"></div>'+
+    '<span class="pill">'+modePill()+'</span>'+neu+'<button class="ghost" type="button" id="openset">Family</button></div>';
 }
 function dock(){
   const items=[["room","Room"],["desk","Desk"],["library","Library"]];
@@ -813,7 +835,8 @@ function renderRoom(){
   const c = chats.find(function(x){ return x.id===view.id; });
   const title = c ? c.title : "New chat";
   const msgs = c ? c.messages : [];
-  return chrome()+seatBar()+'<div class="stage"><div class="chat"><div class="msgs" id="msgs">'+
+  const empty = !msgs.length && !(busy&&live) ? '<p class="emptychat">New chat</p>' : "";
+  return chrome()+seatBar()+'<div class="stage room"><div class="chat"><div class="msgs" id="msgs">'+empty+
     msgs.map(function(m){
       const who = m.role==="user" ? "You" : (m.seat || seatName(cfg.activeSeat));
       return '<div class="bubble '+m.role+'"><span class="who">'+esc(who)+'</span>'+esc(m.content)+'</div>';
@@ -1047,7 +1070,7 @@ function paint(){
 
 function bind(){
   const ns = document.getElementById("newchat");
-  if(ns) ns.onclick = ()=>{ const c={ id:uid(), title:"New chat", updated:Date.now(), messages:[], seat:cfg.activeSeat }; chats.unshift(c); saveChats(chats); page="room"; view={name:"room",id:c.id}; draft=""; paint(); };
+  if(ns) ns.onclick = openNewChat;
   document.querySelectorAll("[data-open]").forEach(b=> b.onclick=()=>{ page="room"; view={name:"room",id:b.getAttribute("data-open")}; draft=""; paint(); });
   document.querySelectorAll("[data-page]").forEach(b=> b.onclick=()=>{ page=b.getAttribute("data-page"); paint(); });
   document.querySelectorAll("[data-desk]").forEach(b=> b.onclick=()=>{
