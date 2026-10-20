@@ -98,6 +98,28 @@
     #main { padding: 8px 10px 10px 116px; }
     .win { max-width: 1100px; width: 100%; margin: 0 auto; }
   }
+  /* Short sideways phone: the bar stays under the window. The note and the result scroll in the space that is left. */
+  @media (orientation: landscape) and (max-height: 600px) {
+    header { height: 44px; }
+    .brandlogo { width: 28px; height: 28px; }
+    .titlestack b { font-size: .95rem; }
+    .ghost, .btn { min-height: 36px; }
+    .wintop { height: 36px; }
+    .winbody { padding: 8px 10px 16px; }
+    textarea { min-height: 72px; max-height: 28dvh; }
+    .out, code, pre { overflow-wrap: anywhere; }
+    .out { max-height: 36dvh; overflow: auto; }
+    .toast { bottom: calc(52px + env(safe-area-inset-bottom)); }
+  }
+  @media (orientation: landscape) and (max-height: 600px) and (max-width: 719px) {
+    html[data-family="nullcloud"] body #main { padding-bottom: calc(56px + env(safe-area-inset-bottom)) !important; }
+    nav button { height: 44px; font-size: .625rem; }
+    nav button svg { width: 14px; height: 14px; }
+  }
+  @media (orientation: landscape) and (max-height: 600px) and (min-width: 720px) {
+    nav { top: 48px; }
+    nav button { height: 44px; }
+  }
   .toast { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px); z-index: 20; max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 14px; border: 1px solid var(--accent); background: var(--plate); color: var(--fg); font-size: .875rem; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s var(--ease); }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
@@ -644,8 +666,10 @@ const I18N = {
     readTitle: "Read", urlLabel: "Page address", textLabel: "Or paste text", pdf: "PDF", pickPdf: "Choose PDF", clearPdf: "Remove PDF",
     mode: "Task", question: "Your question", langOut: "Answer language (optional)", run: "Run on-device", running: "Working…", stopRun: "Stop",
     result: "Result", resultEmpty: "The answer streams here.", copy: "Copy", share: "Share", save: "Save to library", copied: "Copied", savedLib: "Saved to library",
-    m_summary: "Summary", m_facts: "Key facts", m_claims: "Claims check", m_eli5: "Simple words", m_translate: "Translate", m_ask: "Ask", m_recipe: "Recipe", m_shape: "Shape on phone",
+    m_summary: "Summary", m_facts: "Key facts", m_claims: "Claims check", m_eli5: "Simple words", m_translate: "Translate", m_ask: "Ask", m_recipe: "Recipe", m_shape: "Shape on phone", m_invoice: "Invoice",
     focus: "Focus", focusSchool: "School note", focusLecture: "Lecture", shaped: "Shaped on this phone. Nothing was sent.",
+    invoiceHint: "Paste one item per line. An amount needs cents, such as 12.50. The total is only those amounts.",
+    invoiced: "Written on this phone. Nothing was sent and nothing was paid.",
     libTitle: "Library", search: "Search your notes", empty: "Nothing saved yet.", del: "Delete", deleted: "Deleted", back: "Back",
     toolsTitle: "Tools", setup: "Set up NullCloud", setupSteps: ["Install Termux and Termux:API from F-Droid.", "In Termux run the setup line below once.", "Termux → ⋮ Settings: allow external apps (allow-external-apps = true in ~/.termux/termux.properties).", "Come back and tap Start. NullCloud runs the server in Termux and reads the address back."],
     connection: "Connection", serverAddr: "Server address", tokenField: "Token", getToken: "Read token from Termux", saveConn: "Save", badServer: "Use http://127.0.0.1:port or an https:// address.", badToken: "That does not look like a NullCloud token.",
@@ -666,8 +690,10 @@ const I18N = {
     readTitle: "Čitaj", urlLabel: "Adresa stranice", textLabel: "Ili zalijepi tekst", pdf: "PDF", pickPdf: "Odaberi PDF", clearPdf: "Makni PDF",
     mode: "Zadatak", question: "Tvoje pitanje", langOut: "Jezik odgovora (neobavezno)", run: "Pokreni na uređaju", running: "Radim…", stopRun: "Zaustavi",
     result: "Rezultat", resultEmpty: "Odgovor stiže ovdje.", copy: "Kopiraj", share: "Podijeli", save: "Spremi u knjižnicu", copied: "Kopirano", savedLib: "Spremljeno u knjižnicu",
-    m_summary: "Sažetak", m_facts: "Ključne činjenice", m_claims: "Provjera tvrdnji", m_eli5: "Jednostavno", m_translate: "Prijevod", m_ask: "Pitaj", m_recipe: "Recept", m_shape: "Oblikuj na telefonu",
+    m_summary: "Sažetak", m_facts: "Ključne činjenice", m_claims: "Provjera tvrdnji", m_eli5: "Jednostavno", m_translate: "Prijevod", m_ask: "Pitaj", m_recipe: "Recept", m_shape: "Oblikuj na telefonu", m_invoice: "Račun",
     focus: "Fokus", focusSchool: "Školska bilješka", focusLecture: "Predavanje", shaped: "Oblikovano na ovom telefonu. Ništa nije poslano.",
+    invoiceHint: "Zalijepi jednu stavku po retku. Iznos treba cente, na primjer 12.50. Zbroj su samo ti iznosi.",
+    invoiced: "Napisano na ovom telefonu. Ništa nije poslano i ništa nije plaćeno.",
     libTitle: "Knjižnica", search: "Pretraži bilješke", empty: "Još ništa nije spremljeno.", del: "Obriši", deleted: "Obrisano", back: "Natrag",
     toolsTitle: "Alati", setup: "Postavljanje NullClouda", setupSteps: ["Instaliraj Termux i Termux:API s F-Droida.", "U Termuxu jednom pokreni naredbu ispod.", "Termux → ⋮ Postavke: dopusti vanjske aplikacije (allow-external-apps = true u ~/.termux/termux.properties).", "Vrati se i dodirni Pokreni. Dopusti Termux dozvolu kad Android pita."],
     connection: "Veza", serverAddr: "Adresa servera", tokenField: "Token", getToken: "Pročitaj token iz Termuxa", saveConn: "Spremi", badServer: "Koristi http://127.0.0.1:port ili https:// adresu.", badToken: "To ne izgleda kao NullCloud token.",
@@ -737,7 +763,7 @@ function errText(r) { if (r.status === 0) return t("e_net"); if (r.status === 40
 
 /* ---------- state ---------- */
 const state = { view: "home", health: null, hasToken: false, pdf: null, mode: "summary", focus: "school", running: false, runId: 0, output: "", lastInput: null, library: [], localNotes: [], libQuery: "", openItem: null };
-const MODES = ["summary", "facts", "claims", "eli5", "translate", "ask", "recipe", "shape"];
+const MODES = ["summary", "facts", "claims", "eli5", "translate", "ask", "recipe", "shape", "invoice"];
 const LOCAL_KEY = "nc-local-notes";
 const FAMILY = [
   { label: "Meridian Gaming", pkg: "com.meridian.shell.gaming", accent: "#FF5A1F" },
@@ -788,6 +814,7 @@ function homeView() {
 function readView() {
   const chips = MODES.map(function (m) { return '<button class="ghost' + (state.mode === m ? " on" : "") + '" type="button" data-mode="' + m + '">' + esc(t("m_" + m)) + '</button>'; }).join("");
   const focus = state.mode === "shape" ? '<p class="sec">' + esc(t("focus")) + '</p><div class="chips"><button class="ghost' + (state.focus === "school" ? " on" : "") + '" type="button" data-focus="school">' + esc(t("focusSchool")) + '</button><button class="ghost' + (state.focus === "lecture" ? " on" : "") + '" type="button" data-focus="lecture">' + esc(t("focusLecture")) + '</button></div>' : "";
+  const invoiceHint = state.mode === "invoice" ? '<p class="muted">' + esc(t("invoiceHint")) + '</p>' : "";
   const pdf = state.pdf ? '<div class="row"><span>' + esc(state.pdf.name) + '</span><button class="ghost danger" type="button" id="clearpdf">' + esc(t("clearPdf")) + '</button></div>' : '<button class="ghost" type="button" id="pickpdf">' + esc(t("pickPdf")) + '</button>';
   const ask = state.mode === "ask" ? '<label class="f">' + esc(t("question")) + '<input id="q" autocomplete="off" /></label>' : "";
   const lang = state.mode === "translate" || state.mode === "ask" || state.mode === "summary" ? '<label class="f">' + esc(t("langOut")) + '<input id="lang" autocomplete="off" placeholder="Hrvatski, English…" /></label>' : "";
@@ -797,7 +824,7 @@ function readView() {
         '<label class="f">' + esc(t("urlLabel")) + '<input id="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://" /></label>' +
         '<label class="f">' + esc(t("textLabel")) + '<textarea id="text"></textarea></label>' + pdf +
       '</article>' +
-      '<article class="plate"><p class="sec">' + esc(t("mode")) + '</p><div class="chips">' + chips + '</div>' + focus + ask + lang +
+      '<article class="plate"><p class="sec">' + esc(t("mode")) + '</p><div class="chips">' + chips + '</div>' + focus + invoiceHint + ask + lang +
         '<button class="btn" type="button" id="run">' + esc(state.running ? t("running") : t("run")) + '</button>' +
       '</article>' +
       '<article class="plate"><p class="sec">' + esc(t("result")) + '</p><div class="out" id="out" aria-live="polite" data-empty="' + esc(t("resultEmpty")) + '">' + esc(state.output) + '</div>' +
@@ -908,14 +935,54 @@ function shapeNote(text, focus) {
   }
   return "School note\n" + title + "\n\nTo study\n" + body.map(function (p) { return "- " + p; }).join("\n") + "\n\n" + t("shaped");
 }
+function centsOnLine(line) {
+  const re = /(-)?\s*(?:€|£|\$)?\s*(\d{1,9}(?:[.,]\d{3})*(?:[.,]\d{2}))\s*(?:€|£|\$|EUR|USD|GBP|HRK|kn)?/gi;
+  let m = null;
+  let hit = null;
+  while ((m = re.exec(line))) hit = m;
+  if (!hit) return null;
+  let raw = hit[2];
+  if (raw.lastIndexOf(",") > raw.lastIndexOf(".")) raw = raw.replace(/\./g, "").replace(",", ".");
+  else raw = raw.replace(/,/g, "");
+  if (!/^\d+\.\d{2}$/.test(raw)) return null;
+  const parts = raw.split(".");
+  const whole = Number(parts[0]);
+  if (!isFinite(whole) || whole > 100000000) return null;
+  const cents = whole * 100 + Number(parts[1]);
+  return hit[1] ? -cents : cents;
+}
+function moneyText(cents) {
+  const sign = cents < 0 ? "-" : "";
+  const n = Math.abs(cents);
+  return sign + Math.floor(n / 100) + "." + String(n % 100).padStart(2, "0");
+}
+function shapeInvoice(text) {
+  const lines = String(text || "").split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  let total = 0;
+  let counted = 0;
+  const rows = lines.map(function (line, i) {
+    const cents = centsOnLine(line);
+    if (cents == null) return (i + 1) + ". " + line;
+    counted += 1;
+    total += cents;
+    return (i + 1) + ". " + line;
+  });
+  const when = new Date();
+  const stamp = when.getFullYear() + "-" + String(when.getMonth() + 1).padStart(2, "0") + "-" + String(when.getDate()).padStart(2, "0");
+  const sumLine = counted
+    ? "Total from the amounts on these lines: " + moneyText(total)
+    : "No line had an amount with cents. Total: 0.00";
+  return "Invoice\n" + stamp + "\n\n" + (rows.join("\n") || "(no lines)") + "\n\n" + sumLine + "\nLines with an amount: " + counted + "\n\n" + t("invoiced");
+}
 async function runAnalyze() {
   if (state.running) return;
   const v = readInputs();
-  if (state.mode === "shape") {
+  if (state.mode === "shape" || state.mode === "invoice") {
     const raw = (v.text || "").trim();
     if (raw.length < 2) { toast(t("e_noInput")); return; }
-    state.output = shapeNote(raw, state.focus);
-    state.lastInput = { mode: "shape", local: true, text: raw, title: raw.split("\n")[0].slice(0, 80), focus: state.focus };
+    const local = state.mode === "invoice";
+    state.output = local ? shapeInvoice(raw) : shapeNote(raw, state.focus);
+    state.lastInput = { mode: state.mode, local: true, text: raw, title: raw.split("\n")[0].slice(0, 80), focus: local ? "invoice" : state.focus };
     render();
     return;
   }

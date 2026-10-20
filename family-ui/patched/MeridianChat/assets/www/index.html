@@ -71,6 +71,32 @@ label.lbl{display:block;font-size:.85rem;color:var(--muted);margin-top:8px}
 .seats{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
 .seats button{min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg)}
 .seats button.on{border-color:#fff;color:#fff}
+.stage pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.plate p,.field{overflow-wrap:anywhere}
+.toast{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:50;background:#101114;max-width:calc(100% - 32px)}
+/* Family paint sets left/right/bottom on every nav. Chat's bar stays in the column, under the text. */
+html[data-family="chat"] body nav.navdock{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important}
+@media (orientation: landscape) and (max-height: 600px) {
+  #app{padding-top:4px}
+  .top{min-height:36px}
+  .mark{width:28px;height:28px;border-radius:8px}
+  .brand b{font-size:.95rem}
+  .ghost{min-height:36px}
+  .seats{margin-bottom:4px}
+  .seats button{min-height:28px;padding:0 8px}
+  .stage{display:flex;flex-direction:column;padding:2px 2px 4px}
+  .chat{min-height:0;flex:1}
+  .msgs{min-height:0;padding-bottom:6px}
+  .bubble{padding:8px 10px}
+  .composer{padding-top:4px}
+  .composer textarea{min-height:36px;max-height:72px;padding:8px}
+  .navdock{padding:4px 0 calc(4px + env(safe-area-inset-bottom))}
+  .navdock button{height:40px}
+  .tabs button,.seg button{min-height:36px}
+  .sheet .panel{max-height:calc(100dvh - 8px);padding:10px 12px 12px}
+  .toast{bottom:calc(52px + env(safe-area-inset-bottom))}
+  .stage pre{max-height:42dvh;overflow:auto}
+}
 </style>
 <script>
 /* MERIDIAN_FAMILY_UI
@@ -751,7 +777,7 @@ function dock(){
     return '<button type="button" data-page="'+it[0]+'" class="'+(page===it[0]?"on":"")+'">'+it[1]+'</button>';
   }).join("")+'</nav>';
 }
-function toastEl(){ return '<div id="toast" class="pill hidden" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:50;background:#101114"></div>'; }
+function toastEl(){ return '<div id="toast" class="toast pill hidden"></div>'; }
 function seatProvSelect(seat){
   const bands=[]; PROVIDERS.forEach(function(p){ if(bands.indexOf(p.band)<0) bands.push(p.band); });
   return '<select class="field" data-sprov="'+esc(seat.id)+'" aria-label="Provider for '+esc(seat.name)+'">'+bands.map(function(b){

@@ -1,5 +1,13 @@
 # Changelog
 
+## Short sideways screens, and a local invoice
+
+Chat 1.5.4, Gaming 1.4.3, Parallel 1.1.9, and NullCloud 1.0.7 shrink the top bar and the bottom bar when the phone is sideways and short. The bar stays under the window. Text, messages, file notes, and results scroll in the height that is left. Gaming keeps the four gauges in one row. The orange pulse stays. Parallel's console layout is the one it already had.
+
+NullCloud Read can shape pasted lines into an invoice on the phone. A line counts toward the total only when it has an amount with cents. The page says nothing was sent and nothing was paid.
+
+Chat 1.5.4 (12), Gaming 1.4.3 (12), Parallel 1.1.9 (11), and NullCloud 1.0.7 (9) install over the copies already on the phone. Core stays 1.4.5 (11). Same debug certificate. The five APKs are in `site/Meridian-Family.zip`.
+
 ## Parallel 1.1.8 will not pile a hot build
 
 Plan suggests a build from the RAM this phone reports. A small phone gets Python, Git, SQLite, Fastfetch, and Repair. A larger phone can also be offered Node, Scout, a compiler, or Debian. Nothing in that list runs until Run is pressed. One command still runs at a time. A plan keeps at most 8 steps and stops on the first failure. A battery sensor at the heat stop, or a chip sensor at the pause temperature, refuses a new install, compile, distro install, model download, or llama start. If a package install stops on a lock or a half-finished configure, Parallel runs that finish once and does not loop. A missing tool, a mirror change, and Vulkan repair stay on a button. Any other error is left as it is.

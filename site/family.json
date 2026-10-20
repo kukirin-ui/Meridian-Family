@@ -19,12 +19,12 @@
       "package": "com.meridian.shell.gaming",
       "name": "Meridian Gaming",
       "accent": "#FF5A1F",
-      "versionName": "1.4.2",
-      "versionCode": 11,
+      "versionName": "1.4.3",
+      "versionCode": 12,
       "size": 1062443,
-      "sha256": "5cd256be3077e10ff9a2775d27e35a67e4f49e53bbe28d48857f7d673b2cc8be",
+      "sha256": "efc4f47f002f713d294d0cc7bb4bf0b6e664337668c818ad1b2d1dde26335911",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianGaming.apk",
-      "changelog": "Copyright mail opens kalyx.solutions@proton.me. The gauges and the bottom bar are unchanged.",
+      "changelog": "A short sideways phone keeps the four gauges in one row. The bottom bar stays under the window. Readings are unchanged.",
       "purpose": "Phone monitoring and game tuning"
     },
     {
@@ -32,12 +32,12 @@
       "package": "com.meridian.parallel",
       "name": "Parallel",
       "accent": "#3B9EFF",
-      "versionName": "1.1.8",
-      "versionCode": 10,
+      "versionName": "1.1.9",
+      "versionCode": 11,
       "size": 621072,
-      "sha256": "03bdfbcb06e9f55878fab15b0e05bb51fddb0b656eeae16e31fab798f8fe7133",
+      "sha256": "9065d51e1d8e8fdbf3868d2ae38cfb2f431b05a9e7e67c014aa57b1886c1805a",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/Parallel.apk",
-      "changelog": "Plan suggests a build from the phone's RAM. A hot sensor blocks a new install. An interrupted package install is finished once.",
+      "changelog": "On a short sideways phone, files and plans keep a scrolling text well. The console layout is unchanged. Heat and plan rules are unchanged.",
       "purpose": "Builds, files, and scheduled work"
     },
     {
@@ -45,12 +45,12 @@
       "package": "com.meridian.chat",
       "name": "Meridian Chat",
       "accent": "#8B6CFF",
-      "versionName": "1.5.3",
-      "versionCode": 11,
+      "versionName": "1.5.4",
+      "versionCode": 12,
       "size": 5414218,
-      "sha256": "219ce20f0306c436a37871359693cf2c3c7c6287ce0152abdafe6ee4ce6822a4",
+      "sha256": "47e93676333fe99caa1be60f8a9b0568cd18054c6c02156be87bc1570dea9858",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianChat.apk",
-      "changelog": "Legal opens copyright and support mail at kalyx.solutions@proton.me.",
+      "changelog": "On a short sideways phone the room keeps a scrolling message list. The bottom bar stays in the column, under the text.",
       "purpose": "Local and online chat"
     },
     {
@@ -58,12 +58,12 @@
       "package": "com.meridian.nullcloud",
       "name": "NullCloud",
       "accent": "#22D3A6",
-      "versionName": "1.0.6",
-      "versionCode": 8,
+      "versionName": "1.0.7",
+      "versionCode": 9,
       "size": 49926,
-      "sha256": "fbe0dd9a83190467cbef29452b999aef547c47c8e5e950b0ec8ef84aaf5f7703",
+      "sha256": "6bc378f761f02dea63798b4fa1abd7edcb73dc1614f1ff79ea0fe3ee1007e941",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/NullCloud.apk",
-      "changelog": "About opens copyright and support mail at kalyx.solutions@proton.me.",
+      "changelog": "Invoice lays out pasted lines on this phone and adds the amounts that include cents. Nothing is sent and nothing is paid. A short sideways phone keeps the result in a scrolling well.",
       "purpose": "On-device reading"
     }
   ]

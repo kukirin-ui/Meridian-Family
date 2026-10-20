@@ -520,6 +520,25 @@
   @media (orientation: landscape) and (max-height: 600px) {
     body.kbopen.console .term { height: auto; max-height: max(60px, calc(100dvh - var(--kb, 0px) - 150px)); }
   }
+  /* Short sideways phone, outside the console: files, plans, and logs keep a scrolling text well. The bar stays under the window. */
+  @media (orientation: landscape) and (max-height: 600px) {
+    body:not(.console) header { min-height: 44px; height: 44px; padding-top: 0; }
+    body:not(.console) .brandlogo { width: 28px; height: 28px; }
+    body:not(.console) .wintop { height: 36px; }
+    body:not(.console) .wintop > b, body:not(.console) h2 { font-size: 16px; }
+    body:not(.console) .winbody { padding: 8px 10px 16px; }
+    body:not(.console) #editor, body:not(.console) textarea.cmd { max-height: 34dvh; }
+    body:not(.console) .meshlog, body:not(.console) pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 34dvh; }
+    .filegrid .ico { min-height: 44px; }
+  }
+  @media (orientation: landscape) and (max-height: 600px) and (max-width: 719px) {
+    html[data-family="parallel"] body:not(.console):not(.ime) #main { padding-bottom: calc(56px + env(safe-area-inset-bottom)) !important; }
+    body:not(.console) nav button { height: 44px; min-height: 44px; }
+  }
+  @media (orientation: landscape) and (max-height: 600px) and (min-width: 720px) {
+    body:not(.console) nav { top: 48px; }
+    body:not(.console) nav button { min-height: 40px; }
+  }
   /* One inset for every divider: lines sit 16px inside the card border, in line with the text, and never touch it. */
   .kv::before, .rowline::after, .accordion::before, .deskfoot::before, .deskbar::after, .desktools::after { left: 16px; right: 16px; }
   .accordion { width: calc(100% + 32px); box-sizing: border-box; }

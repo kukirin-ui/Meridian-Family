@@ -266,6 +266,36 @@
     .pair { max-width: 720px; }
     .win { max-width: 1100px; width: 100%; margin: 0 auto; }
   }
+  /* Short sideways phone: four gauges stay in one row. The bar stays under the window. Text scrolls in what is left. */
+  @media (orientation: landscape) and (max-height: 600px) {
+    header { min-height: 44px; height: 44px; padding-top: 0; }
+    .brandlogo { width: 28px; height: 28px; }
+    header .ghost, header .iconbtn { min-height: 36px; width: 36px; height: 36px; }
+    #clock { font-size: .9rem; }
+    .setmenu { top: 48px; }
+    .wintop { height: 36px; }
+    h2, .wintop > b { font-size: 16px; }
+    .winbody { padding: 8px 10px 16px; }
+    .gaugerow { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+    .gaugerow .gauge { width: 48px; height: 48px; }
+    .gaugerow .gauge b { width: 34px; height: 34px; font-size: 0.625rem; }
+    .gaugerow span { font-size: 0.625rem; }
+    .pair .tile { height: auto; min-height: 0; }
+    .speedometers .gauge { width: 72px; height: 72px; }
+    .speedometers .gauge b { width: 52px; height: 52px; }
+    pre, .meshlog, textarea.cmd, pre.tuneout { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 36dvh; }
+    .batread .batpct { font-size: 32px; }
+    .batwin { max-width: 120px; }
+  }
+  @media (orientation: landscape) and (max-height: 600px) and (max-width: 719px) {
+    html[data-family="gaming"] body:not(.ime) #main { padding-bottom: calc(56px + env(safe-area-inset-bottom)) !important; }
+    nav button { height: 44px; min-height: 44px; font-size: 10px; padding: 2px; }
+    nav button svg { width: 14px; height: 14px; }
+  }
+  @media (orientation: landscape) and (max-height: 600px) and (min-width: 720px) {
+    nav { top: 48px; bottom: 6px; }
+    nav button { min-height: 40px; }
+  }
   .freqhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .freqhead .ghost { width: auto; min-height: 40px; border-radius: 999px; }
   .desk { border: 0; border-radius: 0; overflow: visible; background: transparent; animation: none; }
