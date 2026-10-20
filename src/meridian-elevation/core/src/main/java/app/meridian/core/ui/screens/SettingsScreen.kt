@@ -28,16 +28,20 @@ import app.meridian.core.ui.components.ToggleRow
 @Composable
 fun SettingsScreen(onOpenLog: () -> Unit, onOpenAbout: () -> Unit, onCheckUpdate: () -> Unit) {
     val context = LocalContext.current
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(
         Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.set_shared_note), style = MaterialTheme.typography.bodyMedium, color = muted)
+        Text(
+            stringResource(R.string.set_shared_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
 
         MCard {
+            val muted = MaterialTheme.colorScheme.onSurfaceVariant
             Text(stringResource(R.string.update_title), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.update_manual_hint), style = MaterialTheme.typography.bodyMedium, color = muted)

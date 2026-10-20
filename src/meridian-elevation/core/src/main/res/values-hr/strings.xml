@@ -112,8 +112,8 @@
     <string name="hf_partial">Djelomično preuzeto: %1$s (nastavlja se)</string>
     <string name="hf_in_library">U biblioteci</string>
     <string name="hf_split">Model u više dijelova (%1$d). Svi dijelovi se preuzimaju jedan za drugim, svaki provjeren SHA-256. Meridian Chat još ne može otvoriti takve modele preko Corea; za Chat ih preuzmi u Chatu.</string>
-    <string name="hf_vpn_only">Samo uz VPN</string>
-    <string name="hf_vpn_only_desc">Pretraga i preuzimanja s Hugging Facea rade samo dok je VPN uključen. Dijeli se s Meridian Chatom.</string>
+    <string name="hf_vpn_only">Modeli samo dok je VPN uključen</string>
+    <string name="hf_vpn_only_desc">Ovaj prekidač ne pokreće VPN. Pretraga i preuzimanja s Hugging Facea čekaju dok VPN već radi na telefonu. Dijeli se s Meridian Chatom.</string>
     <string name="hf_resume">Nastavi</string>
     <string name="hf_pause">Pauziraj</string>
     <string name="hf_verifying">Provjeravam SHA-256…</string>

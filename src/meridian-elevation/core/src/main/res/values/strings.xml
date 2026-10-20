@@ -112,8 +112,8 @@
     <string name="hf_partial">Partial download: %1$s (resumes)</string>
     <string name="hf_in_library">In the library</string>
     <string name="hf_split">Multi-part model (%1$d parts). All parts download one after another, each checked with SHA-256. Meridian Chat cannot open multi-part models through Core yet; download them in Chat for Chat.</string>
-    <string name="hf_vpn_only">VPN only</string>
-    <string name="hf_vpn_only_desc">Hugging Face search and downloads run only while a VPN is active. Shared with Meridian Chat.</string>
+    <string name="hf_vpn_only">Models only while a VPN is on</string>
+    <string name="hf_vpn_only_desc">This switch does not start a VPN. Hugging Face search and downloads wait until a VPN is already running on the phone. Shared with Meridian Chat.</string>
     <string name="hf_resume">Resume</string>
     <string name="hf_pause">Pause</string>
     <string name="hf_verifying">Checking SHA-256…</string>

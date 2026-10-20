@@ -18,6 +18,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -36,7 +39,9 @@ import androidx.compose.ui.unit.dp
 import app.meridian.core.R
 import app.meridian.core.state.CoreState
 import app.meridian.core.state.Screen
+import app.meridian.core.state.ThemeMode
 import app.meridian.core.ui.theme.Accent
+import app.meridian.core.ui.theme.LocalCoreColors
 
 /** The shared "M" mark: two stems joined by a central V. */
 @Composable
@@ -56,16 +61,54 @@ fun MLogo(logoSize: Dp = 40.dp) {
     }
 }
 
-/** Card: 1px border, 16dp inset, 16dp corners. */
+/** Bright panel. The page behind it stays as it is. Words on the panel are ink. */
 @Composable
 fun MCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val core = LocalCoreColors.current
+    val shape = RoundedCornerShape(16.dp)
+    val line = if (CoreState.highContrast) 2.dp else 1.dp
     Column(
         modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
-            .padding(16.dp),
-        content = content
+            .drawBehind { drawMysticGlow(core.glow) }
+            .background(core.card, shape)
+            .border(line, core.cardLine, shape)
+            .padding(16.dp)
+    ) {
+        val parent = MaterialTheme.colorScheme
+        MaterialTheme(
+            colorScheme = parent.copy(
+                primary = core.onCard,
+                onPrimary = core.card,
+                background = core.card,
+                onBackground = core.onCard,
+                surface = core.card,
+                onSurface = core.onCard,
+                surfaceVariant = core.cardSoft,
+                onSurfaceVariant = core.onCardMuted,
+                outline = core.onCard,
+                surfaceContainer = core.card,
+                surfaceContainerHigh = core.card,
+                surfaceContainerLow = core.cardSoft,
+                surfaceContainerLowest = core.card,
+                surfaceContainerHighest = core.card
+            ),
+            typography = MaterialTheme.typography
+        ) {
+            CompositionLocalProvider(LocalContentColor provides core.onCard) {
+                Column(content = content)
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawMysticGlow(glow: Color) {
+    val pad = 8.dp.toPx()
+    drawRoundRect(
+        color = glow.copy(alpha = 0.28f),
+        topLeft = Offset(-pad, -pad),
+        size = Size(size.width + pad * 2f, size.height + pad * 2f),
+        cornerRadius = CornerRadius(24.dp.toPx(), 24.dp.toPx())
     )
 }
 
@@ -160,7 +203,7 @@ fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
             ) {
                 Text(
                     label,
-                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground,
+                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
@@ -223,9 +266,15 @@ fun CoreNav(selected: Screen, onSelect: (Screen) -> Unit) {
                     Modifier.weight(1f).height(44.dp).clickable { onSelect(screen) },
                     contentAlignment = Alignment.Center
                 ) {
+                    val dark = CoreState.theme == ThemeMode.DARK
                     Text(
                         stringResource(labelRes),
-                        color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = when {
+                            on && dark -> Color.White
+                            on -> MaterialTheme.colorScheme.onBackground
+                            dark -> Color(0xFFE4E0D6)
+                            else -> Color(0xFF2A3140)
+                        },
                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal
                     )
                 }

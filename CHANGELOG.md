@@ -1,5 +1,11 @@
 # Changelog
 
+## Core 1.4.3 bright cards
+
+The black background stays. The cards are a bright white light, and the words on them are dark, so dark mode can be read. The models switch still does not start a VPN. It only waits until a VPN is already running.
+
+Core 1.4.3 (9) installs over the copy already on the phone. Same debug certificate.
+
 ## Core 1.4.2 keeps the helper when Wi-Fi is off
 
 Wireless debugging is only needed to start the helper. After the card says the helper is on this phone, Wi-Fi can be off and mobile data can be on. The helper is a process on the phone. It is not a remote server. A reboot still needs Wireless debugging once, then Reconnect.

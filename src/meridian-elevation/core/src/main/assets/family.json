@@ -6,12 +6,12 @@
       "package": "com.meridian.core",
       "name": "Meridian Core",
       "accent": "#C5CAD3",
-      "versionName": "1.4.2",
-      "versionCode": 8,
-      "size": 34327506,
-      "sha256": "1ca9a234305587414877ea2706a6e3d90387aa23b0f5f45edf54b9a3162378f6",
+      "versionName": "1.4.3",
+      "versionCode": 9,
+      "size": 34343890,
+      "sha256": "e50279e501f3d59053fc510d085fd121aaf5d5ea53351b7fb5e974da6e5f4d8c",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianCore.apk",
-      "changelog": "Helper stays on the phone when Wi-Fi is off. High priority sets standby, Doze, and game mode, and shows the phone's answer.",
+      "changelog": "Cards are a bright white light with dark words, so dark mode can be read. The models switch still does not start a VPN.",
       "purpose": "Wireless debugging and shared family settings"
     },
     {

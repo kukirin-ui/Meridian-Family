@@ -142,12 +142,14 @@ fun ModelsScreen() {
             }
         }
         item {
-            ToggleRow(
-                title = stringResource(R.string.hf_vpn_only),
-                desc = stringResource(R.string.hf_vpn_only_desc),
-                checked = HfController.vpnOnly,
-                onChange = { HfController.changeVpnOnly(it) }
-            )
+            MCard {
+                ToggleRow(
+                    title = stringResource(R.string.hf_vpn_only),
+                    desc = stringResource(R.string.hf_vpn_only_desc),
+                    checked = HfController.vpnOnly,
+                    onChange = { HfController.changeVpnOnly(it) }
+                )
+            }
         }
         HfController.message?.let { m -> item { Text(m, color = MaterialTheme.colorScheme.error) } }
         HfController.dlKey?.let { key ->

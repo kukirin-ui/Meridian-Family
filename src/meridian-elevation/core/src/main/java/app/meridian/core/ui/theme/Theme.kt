@@ -5,20 +5,40 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import app.meridian.core.state.CoreState
 import app.meridian.core.state.ThemeMode
 
-val Accent = Color(0xFFE4E2DC)
+val Accent = Color(0xFFF4F1EA)
 private val DarkBg = Color(0xFF000000)
 private val DarkSurface = Color(0xFF141416)
-private val DarkBorder = Color(0xFF2C2C30)
-private val OnDark = Color(0xFFF4F1EA)
-private val OnDarkMuted = Color(0xFFD0D4DC)
+private val OnDark = Color(0xFFF7F4EE)
+private val OnDarkMuted = Color(0xFFF3EFE6)
 private val LightBg = Color(0xFFF3F1EC)
 private val LightSurface = Color(0xFFF7F5F1)
-private val LightBorder = Color(0xFFD5D9E0)
+private val Ink = Color(0xFF12141A)
+private val CardFill = Color(0xFFFBF8F2)
+private val CardSoft = Color(0xFFE6E0D4)
+private val CardMuted = Color(0xFF2A3140)
+
+/** Bright panels. The page background stays behind them. */
+@Immutable
+data class CoreColors(
+    val card: Color,
+    val onCard: Color,
+    val onCardMuted: Color,
+    val cardLine: Color,
+    val glow: Color,
+    val cardSoft: Color
+)
+
+val LocalCoreColors = staticCompositionLocalOf {
+    CoreColors(CardFill, Ink, CardMuted, Color.White, Accent, CardSoft)
+}
 
 @Composable
 fun MeridianCoreTheme(content: @Composable () -> Unit) {
@@ -26,33 +46,43 @@ fun MeridianCoreTheme(content: @Composable () -> Unit) {
     val scheme = if (CoreState.theme == ThemeMode.DARK) {
         darkColorScheme(
             primary = Accent,
-            onPrimary = DarkBg,
+            onPrimary = Ink,
             background = DarkBg,
             onBackground = OnDark,
             surface = DarkSurface,
             onSurface = OnDark,
             onSurfaceVariant = OnDarkMuted,
-            outline = if (hc) Color(0xFF8A909C) else DarkBorder,
+            outline = if (hc) Color.White else Accent,
             error = Color(0xFFFF8A80)
         )
     } else {
         lightColorScheme(
-            primary = DarkBg,
+            primary = Ink,
             onPrimary = Color.White,
             background = LightBg,
-            onBackground = DarkBg,
+            onBackground = Ink,
             surface = LightSurface,
-            onSurface = DarkBg,
-            onSurfaceVariant = Color(0xFF5A606B),
-            outline = LightBorder,
+            onSurface = Ink,
+            onSurfaceVariant = Color(0xFF1E2430),
+            outline = if (hc) Ink else Color(0xFF8A8478),
             error = Color(0xFFB3261E)
         )
     }
-    MaterialTheme(
-        colorScheme = scheme,
-        typography = scaledTypography(CoreState.textSize.scale),
-        content = content
+    val cards = CoreColors(
+        card = CardFill,
+        onCard = Ink,
+        onCardMuted = if (hc) Ink else CardMuted,
+        cardLine = Color.White,
+        glow = Accent,
+        cardSoft = CardSoft
     )
+    CompositionLocalProvider(LocalCoreColors provides cards) {
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = scaledTypography(CoreState.textSize.scale),
+            content = content
+        )
+    }
 }
 
 private fun scaledTypography(s: Float): Typography {
@@ -62,8 +92,10 @@ private fun scaledTypography(s: Float): Typography {
         headlineSmall = d.headlineSmall.sc(),
         titleLarge = d.titleLarge.sc(),
         titleMedium = d.titleMedium.sc(),
+        titleSmall = d.titleSmall.sc(),
         bodyLarge = d.bodyLarge.sc(),
         bodyMedium = d.bodyMedium.sc(),
+        bodySmall = d.bodySmall.sc(),
         labelLarge = d.labelLarge.sc()
     )
 }
