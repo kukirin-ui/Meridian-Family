@@ -1,5 +1,31 @@
 # Changelog
 
+## Core and the family agree on the wireless-debugging session
+
+A finished shell command closed its own stream, and Core treated that as the wireless-debugging session dying. The header then said Disconnected and told you to turn Wireless debugging on, while Android still listed Meridian as currently connected. Gaming read that dropped state and said Core was installed but not started. The family list kept showing the linked apps, which is a separate switch.
+
+A finished shell is now the end of that command. If Android already has the Meridian session, Core reuses it and starts elevated access on the phone. That session does not use the internet. Gaming reads the same state, so the “not started” card goes away once Core is up.
+
+Core 1.4.0 (6) installs over the copy already on the phone. Same debug certificate.
+
+## Gaming, Chat, and NullCloud stay open
+
+The builds that showed “keeps stopping” died before the screen existed.
+
+Gaming and Chat asked for the application context inside the activity constructor, before Android had attached one. That lookup now keeps the activity context until the application context exists. Gaming also built two helper objects by calling `Object`’s constructor; those helpers now have their own constructors.
+
+NullCloud mixed a text value and a number in one register on the launch path. Android rejected the whole activity. The notification flags now use their own register.
+
+Checked on an Android 14 emulator: Gaming, NullCloud, and Chat each reach the resumed activity and the process stays up. Chat’s model libraries are arm64-only, so that emulator check used a copy without them. The downloadable Chat package still includes the libraries.
+
+These builds use the same debug certificate as the shells already on the phone, with a higher version code: Gaming 9, Chat 8, NullCloud 6. Install each one over the copy that stops. Core and Parallel are unchanged.
+
+## Gaming, Chat, and Parallel open again
+
+Those three shells allocated a `WebViewClient` subclass and then called `WebViewClient`’s constructor directly. Android rejects that, so the activity died in `onCreate` before the page existed. Each client now has its own constructor. The asset page is allowed to load, file access for that page is on, and a renderer death reloads `file:///android_asset/www/index.html` at most twice instead of leaving a dead view or taking the process down.
+
+The debug family is signed with one certificate again, so the shared signature permissions can be installed together. Uninstall the older debug builds first. Meridian Core 1.4.0 at `src/meridian-elevation/core/build/outputs/apk/debug/core-debug.apk` is the existing build `f02e9c321e12a0d5fb17011654910893c07454209998487cc5c355fe397d836d`. The copy under `dist/debug` and `site/apk` is that same app, re-signed with the shells.
+
 ## Core 1.4.0
 
 Wireless debugging that is already paired is treated as connected. The home screen shows ADB Active, the host and port, and Disconnect. Start Core opens the pairing guide only when this phone has never been paired. A drop returns to Disconnected with Reconnect, and the saved pairing is kept.
@@ -12,7 +38,7 @@ The dark theme is OLED black with ivory type (`#E4E2DC`), not pure white. Cards 
 
 Parallel, Gaming, Chat, and NullCloud family rows no longer say “Coming soon” in the patched WebView UI (`family-ui/`). Download progress and the manual update sheet use the same states. Gaming’s local “Elevation (prototype)” card hands the connection back to Core. The Tools page for Parallel offers a download row instead of “Coming soon”.
 
-Those HTML changes are not inside the currently signed APKs. Rebuilding them needs the family keystore, and `InstallBridge` has to be registered as `MeridianInstall`. Until then, a tap in a sibling app tells you to install from Core, which already performs the download, hash check, and installer handoff.
+The debug APKs include that HTML. A shell still tells you to install from Core when `MeridianInstall` is not registered. Core performs the download, hash check, and installer handoff.
 
 ## Separate apps
 
@@ -20,8 +46,6 @@ Core, Parallel, Gaming, Chat, and NullCloud stay separate installable apps. The 
 
 ## Still open
 
-- No Android SDK or emulator was available here, so Core was not Gradle-built and the connection was not exercised against a live Wireless debugging session. The link state machine was tested on the JVM (`LinkMachineTest`).
-- The published catalog lists the signed Core 1.3.0 APK. A 1.4.0 build will not be offered as an update until that APK is rebuilt with the family key and the catalog version is raised.
-- Catalog URLs point at `main`. They 404 until this branch is merged.
+- Catalog URLs point at `main`. They 404 until this branch is merged. The installed Core package still embeds the previous catalog; this branch’s `family.json` lists the new Gaming, Chat, and NullCloud hashes.
 - Parallel’s planned extension cards (Watchers, Daily brief, Remote helper) still say coming soon. They are not separate apps, so they were left as they are.
 - Gaming still has an unused `parallelSoon` translation string. The screen that used it now shows the download row.

@@ -80,8 +80,9 @@ public final class HelperStarter {
         pushFile(local, remote);
         shell("chmod 700 " + remote);
 
-        // Launch in background; ADB shell: is a one-shot so we nohup + redirect.
-        shell("nohup " + remote + " >/data/local/tmp/meridian-core/helper.log 2>&1 &");
+        // Detach, then print a marker so the adb shell exits. A bare `cmd &`
+        // can keep the stream open, and an empty shell used to look like a drop.
+        shell("(nohup " + remote + " >/data/local/tmp/meridian-core/helper.log 2>&1 </dev/null &) ; echo meridian-helper-started");
         // Give the helper a moment to bind the LocalSocket.
         Thread.sleep(400);
         return new Started(socketName, token);
@@ -110,7 +111,13 @@ public final class HelperStarter {
 
     private static void drain(InputStream in) throws Exception {
         byte[] buf = new byte[4096];
-        while (in.read(buf) >= 0) { /* discard */ }
+        try {
+            while (in.read(buf) >= 0) { /* discard */ }
+        } catch (java.io.IOException e) {
+            // A finished shell with no unread bytes closes the stream. That is
+            // not the wireless-debugging socket dying.
+            if (!ShellStreams.commandFinished(e)) throw e;
+        }
     }
 
     private static String randomToken() {

@@ -20,11 +20,11 @@
       "name": "Meridian Gaming",
       "accent": "#FF5A1F",
       "versionName": "1.4.0",
-      "versionCode": 8,
-      "size": 1062576,
-      "sha256": "65a1e128ff033da9ce2a1c827a415b274bfe9235058bc78a9a589869586196bc",
+      "versionCode": 9,
+      "size": 1062388,
+      "sha256": "81cfe5a15e4b1ef847208fd07804173f8d49d970bbd477b8b97dcb1fb1bc1246",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianGaming.apk",
-      "changelog": "Phone monitoring, tuning and the Meridian family row.",
+      "changelog": "Phone monitoring and tuning. Version 9 opens instead of stopping on launch.",
       "purpose": "Phone monitoring and game tuning"
     },
     {
@@ -35,9 +35,9 @@
       "versionName": "1.1.6",
       "versionCode": 8,
       "size": 612825,
-      "sha256": "3a706ad9d28c3eca45d22c0f2d167eaff619a6916043f7efd3373a0fb9fb3a8a",
+      "sha256": "2505dfb108bf6f14f5a2cb541170d730de7f63311427048d2c620345e439bb66",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/Parallel.apk",
-      "changelog": "Termux workstation. Shared family settings. Core install card when Core is missing.",
+      "changelog": "Termux workstation. The shell now opens its own screen instead of stopping on launch.",
       "purpose": "Builds, files, and scheduled work"
     },
     {
@@ -46,11 +46,11 @@
       "name": "Meridian Chat",
       "accent": "#8B6CFF",
       "versionName": "1.5.0",
-      "versionCode": 7,
-      "size": 5402063,
-      "sha256": "01d8492e99b14024ae8485a378ee01333e038533796e51fcb8e702495bbed903",
+      "versionCode": 8,
+      "size": 5401875,
+      "sha256": "2673600f78519b277db56b24303d8eee5910591245ce809f9401c6929e698db0",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianChat.apk",
-      "changelog": "Local and online chat. Models can be shared through Core.",
+      "changelog": "Local and online chat. Version 8 opens instead of stopping on launch.",
       "purpose": "Local and online chat"
     },
     {
@@ -59,11 +59,11 @@
       "name": "NullCloud",
       "accent": "#22D3A6",
       "versionName": "1.0.4",
-      "versionCode": 5,
-      "size": 50034,
-      "sha256": "f1028160b172740dfc3cf23653df607774c9b02ec6c835b6d85968fe5f8c03ca",
+      "versionCode": 6,
+      "size": 49846,
+      "sha256": "68223b4857bf613b589dabf5b4a8432f124c37b653b2022f5bca9e28a1ac4a93",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/NullCloud.apk",
-      "changelog": "On-device reading. Summaries stay on this phone.",
+      "changelog": "On-device reading. Version 6 opens instead of stopping on launch.",
       "purpose": "On-device reading"
     }
   ]

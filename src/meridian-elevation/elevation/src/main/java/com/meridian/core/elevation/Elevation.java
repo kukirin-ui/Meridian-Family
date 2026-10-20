@@ -289,8 +289,14 @@ public final class Elevation {
             try {
                 ensureManager();
                 notifyState(state, "connecting…");
-                boolean ok = manager.autoConnect(app, timeoutMs);
-                if (!ok) throw new IllegalStateException("ADB connect returned false");
+                // Android can already list Meridian as "Currently connected".
+                // Reuse that socket instead of opening a second one.
+                if (!manager.isConnected()) {
+                    boolean ok = manager.autoConnect(app, timeoutMs);
+                    if (!ok && !manager.isConnected()) {
+                        throw new IllegalStateException("ADB connect returned false");
+                    }
+                }
                 rememberEndpoint();
                 setState(STATE_CONNECTED, "adb connected");
                 HelperStarter.Started started = new HelperStarter(app, manager).start();
@@ -302,8 +308,14 @@ public final class Elevation {
             } catch (Exception e) {
                 closeHelper();
                 int fallback = prefs.getBoolean("paired", false) ? STATE_PAIRED : STATE_IDLE;
-                setState(fallback, "reconnect failed: " + e.getMessage()
-                        + " — turn Wireless debugging ON, then tap Reconnect");
+                boolean live = false;
+                try {
+                    live = manager != null && manager.isConnected();
+                } catch (Exception ignored) { }
+                String hint = live
+                        ? " — Wireless debugging is already connected. Tap Reconnect."
+                        : " — turn Wireless debugging ON, then tap Reconnect";
+                setState(fallback, "reconnect failed: " + e.getMessage() + hint);
             } finally {
                 connecting.set(false);
             }
