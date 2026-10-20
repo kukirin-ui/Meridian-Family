@@ -255,6 +255,7 @@ public class AdbConnection implements Closeable {
                                 continue;
                             }
 
+                            boolean ackWrite = false;
                             synchronized (waitingStream) {
                                 if (msg.command == AdbProtocol.A_OKAY) {
                                     // We're ready for writes
@@ -266,14 +267,19 @@ public class AdbConnection implements Closeable {
                                 } else if (msg.command == AdbProtocol.A_WRTE) {
                                     // Got some data from our partner
                                     waitingStream.addPayload(msg.payload);
-
-                                    // Tell it we're ready for more
-                                    waitingStream.sendReady();
+                                    ackWrite = true;
                                 } else { // if (msg.command == AdbProtocol.A_CLSE) {
                                     mOpenedStreams.remove(msg.arg1);
                                     // Notify readers and writers
                                     waitingStream.notifyClose(true);
                                 }
+                            }
+                            // Wireless debugging speaks TLS. A TLS write can need a
+                            // read, and this thread is the only reader. Sending the
+                            // OKAY while holding the stream lock stalled the socket,
+                            // adbd closed it, and Core reported "Stream closed."
+                            if (ackWrite) {
+                                waitingStream.sendReady();
                             }
                             break;
                         }

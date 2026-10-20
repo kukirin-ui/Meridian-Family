@@ -173,7 +173,9 @@ public class AdbStream implements Closeable {
             }
 
             if (mIsClosed) {
-                throw new IOException("Stream closed.");
+                // The peer finished this stream. End of input is -1.
+                // Throwing here made every finished shell look like Wireless debugging died.
+                return -1;
             }
 
             if (mPendingClose && mReadQueue.isEmpty()) {
@@ -288,7 +290,7 @@ public class AdbStream implements Closeable {
     public int available() throws IOException {
         synchronized (this) {
             if (mIsClosed) {
-                throw new IOException("Stream closed.");
+                return 0;
             }
             if (mReadBuffer.hasRemaining()) {
                 return mReadBuffer.remaining();

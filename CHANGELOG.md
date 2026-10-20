@@ -1,5 +1,11 @@
 # Changelog
 
+## Core 1.4.1 stays connected
+
+Wireless debugging was on, and Core still said “Stream closed” and told you to turn it on. The debugging socket was stalling while a shell command finished, then the whole session dropped. Core now answers the phone without stalling, starts the helper in its own session, and tries the link once more before showing a failure. If the socket drops, the card says to leave Wireless debugging on and tap Reconnect.
+
+Core 1.4.1 (7) installs over the copy already on the phone. Same debug certificate.
+
 ## Core and the family agree on the wireless-debugging session
 
 A finished shell command closed its own stream, and Core treated that as the wireless-debugging session dying. The header then said Disconnected and told you to turn Wireless debugging on, while Android still listed Meridian as currently connected. Gaming read that dropped state and said Core was installed but not started. The family list kept showing the linked apps, which is a separate switch.

@@ -80,17 +80,32 @@ public final class HelperStarter {
         pushFile(local, remote);
         shell("chmod 700 " + remote);
 
-        // Detach, then print a marker so the adb shell exits. A bare `cmd &`
-        // can keep the stream open, and an empty shell used to look like a drop.
-        shell("(nohup " + remote + " >/data/local/tmp/meridian-core/helper.log 2>&1 </dev/null &) ; echo meridian-helper-started");
-        // Give the helper a moment to bind the LocalSocket.
-        Thread.sleep(400);
+        // setsid starts a new session. Closing this shell then cannot hang up
+        // the helper, and adbd keeps the wireless-debugging socket up.
+        String launched = shell("if [ -x /system/bin/setsid ]; then /system/bin/setsid /system/bin/sh "
+                + remote + "; else nohup /system/bin/sh " + remote
+                + "; fi >/data/local/tmp/meridian-core/helper.log 2>&1 </dev/null & echo meridian-helper-started");
+        if (!launched.contains("meridian-helper-started")) {
+            throw new java.io.IOException("helper did not start");
+        }
         return new Started(socketName, token);
     }
 
-    private void shell(@NonNull String cmd) throws Exception {
-        try (AdbStream stream = manager.openStream("shell:" + cmd)) {
-            drain(stream.openInputStream());
+    private String shell(@NonNull String cmd) throws Exception {
+        AdbStream stream = manager.openStream("shell:" + cmd);
+        try {
+            String text = readShell(stream.openInputStream());
+            if (!manager.isConnected()) {
+                throw new java.io.IOException("debugging link dropped");
+            }
+            return text;
+        } finally {
+            try {
+                stream.close();
+            } catch (Exception ignored) {
+                // The command already finished. Closing the shell must not
+                // look like Wireless debugging turned off.
+            }
         }
     }
 
@@ -109,15 +124,22 @@ public final class HelperStarter {
         shell("echo " + b64 + " | base64 -d > " + remote);
     }
 
-    private static void drain(InputStream in) throws Exception {
+    private static String readShell(InputStream in) throws Exception {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte[] buf = new byte[4096];
         try {
-            while (in.read(buf) >= 0) { /* discard */ }
+            int n;
+            while ((n = in.read(buf)) >= 0) {
+                if (n == 0) continue;
+                bos.write(buf, 0, n);
+                if (bos.size() > 65536) break;
+            }
         } catch (java.io.IOException e) {
-            // A finished shell with no unread bytes closes the stream. That is
-            // not the wireless-debugging socket dying.
+            // A finished shell with no unread bytes used to throw "Stream closed."
+            // That is the end of the command when the debugging socket is still up.
             if (!ShellStreams.commandFinished(e)) throw e;
         }
+        return bos.toString(StandardCharsets.UTF_8);
     }
 
     private static String randomToken() {

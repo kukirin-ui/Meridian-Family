@@ -16,6 +16,7 @@ public final class LinkMachineTest {
         connectedElevation();
         dropReturnsDisconnectedWithoutSetup();
         wirelessOffIsDisconnected();
+        droppedLinkStaysDisconnected();
         otherFailureIsError();
         connectingWhilePairedIsReconnecting();
         connectingWhileNewIsConnecting();
@@ -78,6 +79,17 @@ public final class LinkMachineTest {
                 null);
         eq(s.phase, LinkSnapshot.Phase.DISCONNECTED);
         eq(true, s.everPaired);
+    }
+
+    private static void droppedLinkStaysDisconnected() {
+        LinkSnapshot s = LinkMachine.onElevation(
+                LinkMachine.onProbeStarted(LinkMachine.initial(true)),
+                0,
+                "reconnect failed: Stream closed. — leave Wireless debugging on, then tap Reconnect",
+                "127.0.0.1:37123");
+        eq(s.phase, LinkSnapshot.Phase.DISCONNECTED);
+        eq(true, s.everPaired);
+        eq(LinkMachine.onStart(s).action, LinkMachine.Action.RECONNECT);
     }
 
     private static void otherFailureIsError() {

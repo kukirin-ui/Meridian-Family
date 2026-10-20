@@ -85,6 +85,10 @@ public final class Elevation {
     private final Runnable watchTick = new Runnable() {
         @Override public void run() {
             if (state != STATE_CONNECTED && state != STATE_RUNNING) return;
+            if (connecting.get()) {
+                main.postDelayed(watchTick, 4_000L);
+                return;
+            }
             io.execute(() -> {
                 boolean live;
                 try {
@@ -286,40 +290,95 @@ public final class Elevation {
         }
         if (!connecting.compareAndSet(false, true)) return;
         io.execute(() -> {
+            Exception last = null;
             try {
-                ensureManager();
-                notifyState(state, "connecting…");
-                // Android can already list Meridian as "Currently connected".
-                // Reuse that socket instead of opening a second one.
-                if (!manager.isConnected()) {
-                    boolean ok = manager.autoConnect(app, timeoutMs);
-                    if (!ok && !manager.isConnected()) {
-                        throw new IllegalStateException("ADB connect returned false");
+                for (int attempt = 0; attempt < 2; attempt++) {
+                    try {
+                        ensureManager();
+                        notifyState(state, attempt == 0 ? "connecting…" : "connecting again…");
+                        if (!manager.isConnected()) {
+                            boolean ok = connectWireless(timeoutMs);
+                            if (!ok && !manager.isConnected()) {
+                                throw new java.io.IOException("Could not find Wireless debugging");
+                            }
+                        }
+                        rememberEndpoint();
+                        setState(STATE_CONNECTED, "adb connected");
+                        HelperStarter.Started started = new HelperStarter(app, manager).start();
+                        closeHelper();
+                        helper = openHelper(started);
+                        ElevationResult ping = helper.call("ping", null);
+                        if (!ping.isOk()) {
+                            throw new IllegalStateException("helper ping failed: " + ping.stderr);
+                        }
+                        setState(STATE_RUNNING, "helper running (shell)");
+                        last = null;
+                        break;
+                    } catch (Exception e) {
+                        last = e;
+                        closeHelper();
+                        boolean dropped = LinkFailure.kind(e.getMessage()) == LinkFailure.Kind.LINK_DROPPED;
+                        if (attempt == 0 && dropped && manager != null) {
+                            try {
+                                manager.disconnect();
+                            } catch (Exception ignored) { }
+                            int fallback = prefs.getBoolean("paired", false) ? STATE_PAIRED : STATE_IDLE;
+                            setState(fallback, "connecting…");
+                            continue;
+                        }
+                        break;
                     }
                 }
-                rememberEndpoint();
-                setState(STATE_CONNECTED, "adb connected");
-                HelperStarter.Started started = new HelperStarter(app, manager).start();
-                closeHelper();
-                helper = new HelperClient(started.socketName, started.token);
-                ElevationResult ping = helper.call("ping", null);
-                if (!ping.isOk()) throw new IllegalStateException("helper ping failed: " + ping.stderr);
-                setState(STATE_RUNNING, "helper running (shell)");
-            } catch (Exception e) {
-                closeHelper();
-                int fallback = prefs.getBoolean("paired", false) ? STATE_PAIRED : STATE_IDLE;
-                boolean live = false;
-                try {
-                    live = manager != null && manager.isConnected();
-                } catch (Exception ignored) { }
-                String hint = live
-                        ? " — Wireless debugging is already connected. Tap Reconnect."
-                        : " — turn Wireless debugging ON, then tap Reconnect";
-                setState(fallback, "reconnect failed: " + e.getMessage() + hint);
+                if (last != null) {
+                    int fallback = prefs.getBoolean("paired", false) ? STATE_PAIRED : STATE_IDLE;
+                    String message = String.valueOf(last.getMessage());
+                    setState(fallback, "reconnect failed: " + message + LinkFailure.hint(message));
+                }
             } finally {
                 connecting.set(false);
             }
         });
+    }
+
+    /**
+     * Use the port saved from the last good session, then the TLS connect
+     * service. The plain {@code _adb._tcp} race used to win first and the
+     * socket closed immediately.
+     */
+    private boolean connectWireless(long timeoutMs) throws Exception {
+        String saved = endpoint();
+        if (saved != null) {
+            int colon = saved.lastIndexOf(':');
+            if (colon > 0) {
+                try {
+                    String host = saved.substring(0, colon);
+                    int port = Integer.parseInt(saved.substring(colon + 1));
+                    if (port > 0 && manager.connect(host, port)) return true;
+                } catch (Exception ignored) {
+                    try {
+                        manager.disconnect();
+                    } catch (Exception ignored2) { }
+                }
+            }
+        }
+        try {
+            manager.disconnect();
+        } catch (Exception ignored) { }
+        return manager.connectTls(app, timeoutMs);
+    }
+
+    private HelperClient openHelper(HelperStarter.Started started) throws Exception {
+        java.io.IOException last = null;
+        for (int i = 0; i < 10; i++) {
+            try {
+                return new HelperClient(started.socketName, started.token);
+            } catch (java.io.IOException e) {
+                last = e;
+                Thread.sleep(200L);
+            }
+        }
+        if (last == null) throw new java.io.IOException("helper did not answer");
+        throw last;
     }
 
     private void rememberEndpoint() {

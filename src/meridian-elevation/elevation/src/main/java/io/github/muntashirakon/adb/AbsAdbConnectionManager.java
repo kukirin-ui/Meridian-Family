@@ -241,20 +241,20 @@ public abstract class AbsAdbConnectionManager implements Closeable {
             CountDownLatch resolveHostAndPort = new CountDownLatch(1);
 
             AdbMdns adbMdnsTcp = new AdbMdns(context, AdbMdns.SERVICE_TYPE_ADB, (hostAddress, port) -> {
-                if (hostAddress != null) {
+                if (hostAddress != null && port > 0) {
                     atomicHostAddress.set(hostAddress.getHostAddress());
                     atomicPort.set(port);
+                    resolveHostAndPort.countDown();
                 }
-                resolveHostAndPort.countDown();
             });
             adbMdnsTcp.start();
 
             AdbMdns adbMdnsTls = new AdbMdns(context, AdbMdns.SERVICE_TYPE_TLS_CONNECT, (hostAddress, port) -> {
-                if (hostAddress != null) {
+                if (hostAddress != null && port > 0) {
                     atomicHostAddress.set(hostAddress.getHostAddress());
                     atomicPort.set(port);
+                    resolveHostAndPort.countDown();
                 }
-                resolveHostAndPort.countDown();
             });
             adbMdnsTls.start();
 
@@ -295,11 +295,11 @@ public abstract class AbsAdbConnectionManager implements Closeable {
             CountDownLatch resolveHostAndPort = new CountDownLatch(1);
 
             AdbMdns adbMdns = new AdbMdns(context, serviceType, (hostAddress, port) -> {
-                if (hostAddress != null) {
+                if (hostAddress != null && port > 0) {
                     atomicHostAddress.set(hostAddress.getHostAddress());
                     atomicPort.set(port);
+                    resolveHostAndPort.countDown();
                 }
-                resolveHostAndPort.countDown();
             });
             adbMdns.start();
 
@@ -418,15 +418,19 @@ public abstract class AbsAdbConnectionManager implements Closeable {
     @WorkerThread
     @NonNull
     public AdbStream openStream(String destination) throws IOException, InterruptedException {
+        AdbConnection connection;
         synchronized (mLock) {
-            if (mAdbConnection != null && mAdbConnection.isConnected()) {
-                try {
-                    return mAdbConnection.open(destination);
-                } catch (AdbPairingRequiredException e) {
-                    throw new IllegalStateException(e);
-                }
+            connection = mAdbConnection;
+            if (connection == null || !connection.isConnected() || !connection.isConnectionEstablished()) {
+                throw new IOException("Not connected to ADB.");
             }
-            throw new IOException("Not connected to ADB.");
+        }
+        // Open outside the manager lock. open() waits for OKAY, and holding
+        // the lock across that wait blocked every other connection check.
+        try {
+            return connection.open(destination);
+        } catch (AdbPairingRequiredException e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -444,15 +448,17 @@ public abstract class AbsAdbConnectionManager implements Closeable {
     @NonNull
     public AdbStream openStream(@LocalServices.Services int service, @NonNull String... args)
             throws IOException, InterruptedException {
+        AdbConnection connection;
         synchronized (mLock) {
-            if (mAdbConnection != null && mAdbConnection.isConnected()) {
-                try {
-                    return mAdbConnection.open(service, args);
-                } catch (AdbPairingRequiredException e) {
-                    throw new IllegalStateException(e);
-                }
+            connection = mAdbConnection;
+            if (connection == null || !connection.isConnected() || !connection.isConnectionEstablished()) {
+                throw new IOException("Not connected to ADB.");
             }
-            throw new IOException("Not connected to ADB.");
+        }
+        try {
+            return connection.open(service, args);
+        } catch (AdbPairingRequiredException e) {
+            throw new IllegalStateException(e);
         }
     }
 

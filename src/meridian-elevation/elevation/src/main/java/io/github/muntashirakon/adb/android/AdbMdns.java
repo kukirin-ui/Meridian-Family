@@ -12,13 +12,10 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.annotation.StringDef;
 
-import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.net.InetAddress;
-import java.net.InetSocketAddress;
 import java.net.NetworkInterface;
-import java.net.ServerSocket;
 import java.net.SocketException;
 import java.util.Collections;
 import java.util.Objects;
@@ -115,8 +112,12 @@ public class AdbMdns {
             for (NetworkInterface networkInterface : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 for (InetAddress inetAddress : Collections.list(networkInterface.getInetAddresses())) {
                     String inetHost = inetAddress.getHostAddress();
-                    if (Objects.equals(inetHost, serviceInfo.getHost().getHostAddress())
-                            && isPortAvailable(serviceInfo.getPort())) {
+                    // Match our own address so we do not attach to another phone
+                    // advertising wireless debugging on the same network.
+                    // Do not bind the port to "test" it: that bind knocks adbd
+                    // off the port and the next read is "Stream closed."
+                    if (serviceInfo.getPort() > 0
+                            && Objects.equals(inetHost, serviceInfo.getHost().getHostAddress())) {
                         mServiceName = serviceInfo.getServiceName();
                         mAdbDaemonDiscoveredListener.onPortChanged(serviceInfo.getHost(), serviceInfo.getPort());
                     }
@@ -124,15 +125,6 @@ public class AdbMdns {
             }
         } catch (SocketException e) {
             e.printStackTrace();
-        }
-    }
-
-    private boolean isPortAvailable(int port) {
-        try (ServerSocket socket = new ServerSocket()) {
-            socket.bind(new InetSocketAddress(AndroidUtils.getHostIpAddress(mContext), port), 1);
-            return false;
-        } catch (IOException e) {
-            return true;
         }
     }
 

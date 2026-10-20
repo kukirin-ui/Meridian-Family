@@ -98,7 +98,7 @@ public final class LinkMachine {
             return s.with(LinkSnapshot.Phase.DISCONNECTED, kept, null, stillPaired, s.wasLive);
         }
         if (d.startsWith("reconnect failed")) {
-            if (d.contains("turn Wireless debugging")) {
+            if (d.contains("Wireless debugging") || d.contains("tap Reconnect")) {
                 return s.with(LinkSnapshot.Phase.DISCONNECTED, ep, d, paired, s.wasLive);
             }
             return s.with(LinkSnapshot.Phase.ERROR, ep, d, paired, s.wasLive);

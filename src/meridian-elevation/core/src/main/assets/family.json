@@ -6,12 +6,12 @@
       "package": "com.meridian.core",
       "name": "Meridian Core",
       "accent": "#C5CAD3",
-      "versionName": "1.4.0",
-      "versionCode": 6,
-      "size": 34011607,
-      "sha256": "36b52dfef511707b63cfb848f7c77f5f4c170b6be567b836844e2019f11372a8",
+      "versionName": "1.4.1",
+      "versionCode": 7,
+      "size": 34302930,
+      "sha256": "ee1eec557602ca3670829a19aa8055c43bcb5ff41f330391cba2263f47bbefe8",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianCore.apk",
-      "changelog": "Wireless debugging on this phone. A live Meridian session stays connected and family apps see the same state.",
+      "changelog": "Reconnect stays up while Wireless debugging is on. A finished shell no longer looks like the link died.",
       "purpose": "Wireless debugging and shared family settings"
     },
     {
