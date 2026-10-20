@@ -1,5 +1,15 @@
 # Changelog
 
+## Core 1.4.2 keeps the helper when Wi-Fi is off
+
+Wireless debugging is only needed to start the helper. After the card says the helper is on this phone, Wi-Fi can be off and mobile data can be on. The helper is a process on the phone. It is not a remote server. A reboot still needs Wireless debugging once, then Reconnect.
+
+High priority, on Core and on each installed family app, runs the shell commands the phone actually accepts: standby bucket, Doze whitelist, game mode, and background app ops. The lines under the button are that phone's output. Clock speeds are not changed.
+
+Gaming reads helper-up as 1. A running helper used to be reported as 2, so Gaming treated Core as not started.
+
+Core 1.4.2 (8) installs over the copy already on the phone. Same debug certificate.
+
 ## Core 1.4.1 stays connected
 
 Wireless debugging was on, and Core still said “Stream closed” and told you to turn it on. The debugging socket was stalling while a shell command finished, then the whole session dropped. Core now answers the phone without stalling, starts the helper in its own session, and tries the link once more before showing a failure. If the socket drops, the card says to leave Wireless debugging on and tap Reconnect.

@@ -89,8 +89,18 @@ public final class HelperClient implements AutoCloseable {
         catch (org.json.JSONException e) { throw new IOException(e); }
     }
 
+    @NonNull public ElevationResult setPriority(@NonNull String pkg, @NonNull String level) throws IOException {
+        try { return call("setPriority", new JSONObject().put("pkg", pkg).put("level", level)); }
+        catch (org.json.JSONException e) { throw new IOException(e); }
+    }
+
     @Override public void close() {
         try { call("shutdown", new JSONObject()); } catch (Exception ignored) {}
+        closeQuiet();
+    }
+
+    /** Drop the socket without asking the helper to exit. */
+    public void abandon() {
         closeQuiet();
     }
 

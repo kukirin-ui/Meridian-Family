@@ -1,5 +1,7 @@
 package app.meridian.core.state;
 
+import com.meridian.core.elevation.LinkTokens;
+
 /**
  * Pure connection state machine for Meridian Core.
  *
@@ -75,7 +77,8 @@ public final class LinkMachine {
             return s.with(phase, ep, d, paired, s.wasLive);
         }
         if (state == 1 || state == 2) {
-            return s.with(LinkSnapshot.Phase.CONNECTED, ep, null, true, true);
+            String kept = LinkTokens.LOCAL_HELPER.equals(d) ? d : null;
+            return s.with(LinkSnapshot.Phase.CONNECTED, ep, kept, true, true);
         }
         if (state == -2) {
             return s.with(LinkSnapshot.Phase.ERROR, ep,
@@ -96,6 +99,9 @@ public final class LinkMachine {
             boolean stillPaired = "forgotten".equals(d) ? false : paired;
             String kept = "forgotten".equals(d) ? null : ep;
             return s.with(LinkSnapshot.Phase.DISCONNECTED, kept, null, stillPaired, s.wasLive);
+        }
+        if (LinkTokens.HELPER_STOPPED.equals(d)) {
+            return s.with(LinkSnapshot.Phase.DISCONNECTED, ep, d, paired, s.wasLive);
         }
         if (d.startsWith("reconnect failed")) {
             if (d.contains("Wireless debugging") || d.contains("tap Reconnect")) {

@@ -15,12 +15,14 @@ import androidx.annotation.RequiresApi;
 import com.meridian.core.elevation.net.HelperClient;
 import com.meridian.core.elevation.pair.AdbConnectionManager;
 import com.meridian.core.elevation.pair.PairingSession;
+import com.meridian.core.elevation.server.AppPriority;
 import com.meridian.core.elevation.server.HelperStarter;
 import com.meridian.core.elevation.store.AdbKeyStore;
 import com.meridian.core.elevation.util.CommandLog;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -30,10 +32,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * <p>States: {@link #STATE_UNSUPPORTED}, {@link #STATE_IDLE},
  * {@link #STATE_PAIRED}, {@link #STATE_CONNECTED}, {@link #STATE_RUNNING}.
  *
- * <p><b>Honest limitation:</b> after every reboot Android turns Wireless
- * debugging off. We cannot silently re-enable it. The user must open
- * Developer options → Wireless debugging once, then tap Reconnect in Core
- * (pairing is usually still trusted on the same Wi-Fi on Android 11+).
+ * <p>Once the helper answers on this phone, Wi-Fi can be off. The helper is a
+ * local process. It does not use the internet. Wireless debugging is needed
+ * once to start it, and again after a reboot. A remote host cannot start the
+ * phone's debugging daemon.
+ *
+ * <p>The shell uid can set standby, the Doze whitelist, game mode, and
+ * background app ops. It cannot set CPU or GPU clocks.
  */
 public final class Elevation {
     public static final int STATE_UNSUPPORTED = -2;
@@ -90,19 +95,26 @@ public final class Elevation {
                 return;
             }
             io.execute(() -> {
-                boolean live;
-                try {
-                    live = manager != null && manager.isConnected();
-                } catch (Exception e) {
-                    live = false;
-                }
-                if (!live) {
-                    closeHelper();
-                    int next = prefs.getBoolean("paired", false) ? STATE_PAIRED : STATE_IDLE;
-                    setState(next, "connection dropped");
-                } else if (state == STATE_CONNECTED || state == STATE_RUNNING) {
+                if (state != STATE_CONNECTED && state != STATE_RUNNING) return;
+                if (connecting.get()) {
                     main.postDelayed(watchTick, 4_000L);
+                    return;
                 }
+                // The helper listens on a local socket. A dead debugging
+                // socket must not stop it, or turning Wi-Fi off kills access.
+                if (state == STATE_RUNNING && helperAnswers()) {
+                    main.postDelayed(watchTick, 4_000L);
+                    return;
+                }
+                if (state == STATE_CONNECTED && adbLive()) {
+                    main.postDelayed(watchTick, 4_000L);
+                    return;
+                }
+                boolean adb = adbLive();
+                boolean helperWasUp = state == STATE_RUNNING;
+                closeHelper();
+                int next = prefs.getBoolean("paired", false) ? STATE_PAIRED : STATE_IDLE;
+                setState(next, helperWasUp && adb ? LinkTokens.HELPER_STOPPED : "connection dropped");
             });
         }
     };
@@ -193,10 +205,7 @@ public final class Elevation {
             notifyState(STATE_UNSUPPORTED, "needs Android 11+");
             return;
         }
-        if (state == STATE_CONNECTED || state == STATE_RUNNING) {
-            notifyState(state, endpoint());
-            return;
-        }
+        if (keepRunningHelper()) return;
         connectAndStart(20_000L);
     }
 
@@ -205,10 +214,7 @@ public final class Elevation {
      * phone is recognised quickly, and a miss does not sit on "Reconnecting" for long.
      */
     public void probe() {
-        if (state == STATE_CONNECTED || state == STATE_RUNNING) {
-            notifyState(state, endpoint());
-            return;
-        }
+        if (keepRunningHelper()) return;
         if (state == STATE_UNSUPPORTED) {
             notifyState(STATE_UNSUPPORTED, "needs Android 11+");
             return;
@@ -225,6 +231,7 @@ public final class Elevation {
         connecting.set(false);
         io.execute(() -> {
             closeHelper();
+            clearHelperCreds();
             if (manager != null) {
                 try { manager.disconnect(); } catch (Exception ignored) {}
             }
@@ -244,7 +251,8 @@ public final class Elevation {
             }
             try { keyStore.forget(); } catch (Exception ignored) {}
             endpoint = null;
-            prefs.edit().putBoolean("paired", false).remove("pairedAt").remove("endpoint").apply();
+            prefs.edit().putBoolean("paired", false).remove("pairedAt").remove("endpoint")
+                    .remove("helperSocket").remove("helperToken").apply();
             setState(STATE_IDLE, "forgotten");
         });
     }
@@ -277,6 +285,14 @@ public final class Elevation {
         return invoke(caller, "settingsPut", ns + " " + key, () -> requireHelper().settingsPut(ns, key, val));
     }
 
+    @NonNull
+    public ElevationResult setPriority(@NonNull String caller, @NonNull String pkg, @NonNull String level) {
+        if (!AppPriority.validPackage(pkg) || AppPriority.parse(level) == null) {
+            return new ElevationResult(2, "", "bad package or level");
+        }
+        return invoke(caller, "setPriority", level + " " + pkg, () -> requireHelper().setPriority(pkg, level));
+    }
+
     // ---- internals ----
 
     private void connectAndStart() {
@@ -284,16 +300,17 @@ public final class Elevation {
     }
 
     private void connectAndStart(long timeoutMs) {
-        if (state == STATE_CONNECTED || state == STATE_RUNNING) {
-            notifyState(state, endpoint());
-            return;
-        }
+        if (keepRunningHelper()) return;
         if (!connecting.compareAndSet(false, true)) return;
         io.execute(() -> {
             Exception last = null;
             try {
                 for (int attempt = 0; attempt < 2; attempt++) {
                     try {
+                        if (attempt == 0 && tryAttachSavedHelper()) {
+                            last = null;
+                            break;
+                        }
                         ensureManager();
                         notifyState(state, attempt == 0 ? "connecting…" : "connecting again…");
                         if (!manager.isConnected()) {
@@ -311,7 +328,11 @@ public final class Elevation {
                         if (!ping.isOk()) {
                             throw new IllegalStateException("helper ping failed: " + ping.stderr);
                         }
-                        setState(STATE_RUNNING, "helper running (shell)");
+                        prefs.edit()
+                                .putString("helperSocket", started.socketName)
+                                .putString("helperToken", started.token)
+                                .apply();
+                        setState(STATE_RUNNING, LinkTokens.LOCAL_HELPER);
                         last = null;
                         break;
                     } catch (Exception e) {
@@ -341,30 +362,113 @@ public final class Elevation {
     }
 
     /**
-     * Use the port saved from the last good session, then the TLS connect
+     * The helper from the last start may still be listening on this phone.
+     * That path does not need Wi-Fi or Wireless debugging.
+     */
+    private boolean tryAttachSavedHelper() {
+        String socket = prefs.getString("helperSocket", null);
+        String token = prefs.getString("helperToken", null);
+        if (socket == null || socket.isEmpty() || token == null || token.isEmpty()) return false;
+        HelperClient client = null;
+        try {
+            client = new HelperClient(socket, token);
+            ElevationResult ping = client.call("ping", null);
+            if (!ping.isOk()) {
+                client.abandon();
+                return false;
+            }
+            closeHelper();
+            synchronized (this) {
+                helper = client;
+            }
+            client = null;
+            setState(STATE_RUNNING, LinkTokens.LOCAL_HELPER);
+            return true;
+        } catch (Exception e) {
+            if (client != null) client.abandon();
+            return false;
+        }
+    }
+
+    private boolean keepRunningHelper() {
+        if (state != STATE_RUNNING) return false;
+        notifyState(STATE_RUNNING, LinkTokens.LOCAL_HELPER);
+        return true;
+    }
+
+    /**
+     * Try the phone itself first, then the saved Wi-Fi address, then the TLS
      * service. The plain {@code _adb._tcp} race used to win first and the
      * socket closed immediately.
      */
     private boolean connectWireless(long timeoutMs) throws Exception {
         String saved = endpoint();
+        String savedHost = null;
+        int port = -1;
         if (saved != null) {
             int colon = saved.lastIndexOf(':');
-            if (colon > 0) {
+            if (colon > 0 && colon < saved.length() - 1) {
+                savedHost = saved.substring(0, colon);
                 try {
-                    String host = saved.substring(0, colon);
-                    int port = Integer.parseInt(saved.substring(colon + 1));
-                    if (port > 0 && manager.connect(host, port)) return true;
-                } catch (Exception ignored) {
-                    try {
-                        manager.disconnect();
-                    } catch (Exception ignored2) { }
+                    port = Integer.parseInt(saved.substring(colon + 1));
+                } catch (NumberFormatException ignored) {
+                    port = -1;
                 }
             }
+        }
+        if (port > 0 && connectDirect("127.0.0.1", port)) return true;
+        if (port > 0 && savedHost != null && !"127.0.0.1".equals(savedHost)
+                && connectDirect(savedHost, port)) {
+            return true;
         }
         try {
             manager.disconnect();
         } catch (Exception ignored) { }
+        if (manager != null) manager.setTimeout(15, TimeUnit.SECONDS);
         return manager.connectTls(app, timeoutMs);
+    }
+
+    private boolean connectDirect(String host, int port) {
+        if (manager == null || port <= 0) return false;
+        try {
+            manager.disconnect();
+        } catch (Exception ignored) { }
+        try {
+            manager.setTimeout(3, TimeUnit.SECONDS);
+            return manager.connect(host, port);
+        } catch (Exception ignored) {
+            try {
+                manager.disconnect();
+            } catch (Exception ignored2) { }
+            return false;
+        } finally {
+            manager.setTimeout(15, TimeUnit.SECONDS);
+        }
+    }
+
+    private boolean adbLive() {
+        try {
+            return manager != null && manager.isConnected();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private boolean helperAnswers() {
+        HelperClient current;
+        synchronized (this) {
+            current = helper;
+        }
+        if (current == null) return false;
+        try {
+            return current.call("ping", null).isOk();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void clearHelperCreds() {
+        prefs.edit().remove("helperSocket").remove("helperToken").apply();
     }
 
     private HelperClient openHelper(HelperStarter.Started started) throws Exception {

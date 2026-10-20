@@ -3,6 +3,7 @@ package app.meridian.core.state
 import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -50,6 +51,10 @@ object CoreState {
     var running by mutableStateOf(false)
     /** Wireless-debugging link. Home reads this instead of treating "paired" as "running". */
     var link by mutableStateOf(LinkSnapshot(LinkSnapshot.Phase.DISCONNECTED, null, null, false, false))
+    /** True while the on-phone helper is answering. Wi-Fi can be off in this state. */
+    var helperUp by mutableStateOf(false)
+    val priorityNotes = mutableStateMapOf<String, String>()
+    var priorityBusy by mutableStateOf<String?>(null)
     /** Set when a family app opened Core with ACTION_OPEN_PAIRING and this phone has never paired. */
     var openPairing by mutableStateOf(false)
     val connectedApps = mutableStateListOf<String>()

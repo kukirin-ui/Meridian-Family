@@ -27,4 +27,13 @@ interface IElevationService {
 
     /** settings put <namespace> <key> <value> (namespace: system/secure/global). */
     ElevationResult settingsPut(String namespace, String key, String value);
+
+    /**
+     * Per-app priority the shell uid can actually set.
+     * level is "high" or "normal".
+     * high: standby active, Doze whitelist, game mode performance, background app ops.
+     * normal puts those back.
+     * The result text is the phone's own command output.
+     */
+    ElevationResult setPriority(String pkg, String level);
 }

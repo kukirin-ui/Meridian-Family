@@ -32,7 +32,7 @@
     <string name="pair_wrong">That code did not work. Try again with a new code.</string>
     <string name="pair_help_title">Need help?</string>
     <string name="pair_help_body">Pairing failed twice. Call for support or share your screen so someone can guide you.</string>
-    <string name="reboot_note">Android turns Wireless debugging off after a reboot. Pairing stays trusted. Turn Wireless debugging back on, then tap Reconnect. You do not go through this guide again.</string>
+    <string name="reboot_note">After a reboot, turn Wireless debugging on once and tap Reconnect. When the card says the helper is on this phone, Wi-Fi can be off.</string>
 
     <string name="btn_back">Back</string>
     <string name="btn_next">Next</string>
@@ -184,4 +184,12 @@
     <string name="fam_allow_install">Allow Meridian Core to install apps, then tap again.</string>
     <string name="fam_http">Download failed (HTTP %1$d)</string>
     <string name="fam_store_failed">Could not store the download.</string>
+    <string name="link_helper_local">Helper on this phone</string>
+    <string name="link_helper_local_body">Wi-Fi can be off. Mobile data can be on. After a reboot, turn Wireless debugging on once and tap Reconnect.</string>
+    <string name="link_helper_stopped">The helper stopped. Tap Reconnect. Wireless debugging has to be on for that start.</string>
+    <string name="fam_priority_hint">High priority sets standby, the Doze whitelist, and game mode. The phone\'s answer shows under the button. Clock speeds are not changed.</string>
+    <string name="fam_priority_high">High priority</string>
+    <string name="fam_priority_normal">Normal</string>
+    <string name="fam_priority_working">Applying…</string>
+    <string name="fam_priority_core">This phone</string>
 </resources>

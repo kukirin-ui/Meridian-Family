@@ -58,11 +58,13 @@ public final class HelperStarter {
 
         // Ensure remote dir exists and is only writable by shell.
         shell("mkdir -p " + REMOTE_DIR + " && chmod 700 " + REMOTE_DIR);
+        stopPreviousHelper();
 
         // Write a tiny shell starter that exec's app_process with our classpath.
         // Using a file (instead of a huge one-liner) keeps quoting sane across OEMs.
         String starter = ""
                 + "#!/system/bin/sh\n"
+                + "echo $$ > " + REMOTE_DIR + "/helper.pid\n"
                 + "export CLASSPATH='" + apkPath + "'\n"
                 + "exec /system/bin/app_process"
                 + " -Djava.class.path='" + apkPath + "'"
@@ -80,8 +82,8 @@ public final class HelperStarter {
         pushFile(local, remote);
         shell("chmod 700 " + remote);
 
-        // setsid starts a new session. Closing this shell then cannot hang up
-        // the helper, and adbd keeps the wireless-debugging socket up.
+        // setsid starts a new session so the helper stays after this shell,
+        // and after Wireless debugging's socket closes.
         String launched = shell("if [ -x /system/bin/setsid ]; then /system/bin/setsid /system/bin/sh "
                 + remote + "; else nohup /system/bin/sh " + remote
                 + "; fi >/data/local/tmp/meridian-core/helper.log 2>&1 </dev/null & echo meridian-helper-started");
@@ -89,6 +91,18 @@ public final class HelperStarter {
             throw new java.io.IOException("helper did not start");
         }
         return new Started(socketName, token);
+    }
+
+    /**
+     * The abstract socket name is stable per uid. A helper left from the last
+     * session still owns it, so a new app_process would fail to listen.
+     */
+    private void stopPreviousHelper() throws Exception {
+        shell("if [ -f " + REMOTE_DIR + "/helper.pid ]; then kill $(cat " + REMOTE_DIR
+                + "/helper.pid) >/dev/null 2>&1; fi; "
+                + "ps -A -o PID,ARGS 2>/dev/null | grep 'ElevationServe[r]' | "
+                + "while read pid rest; do kill $pid >/dev/null 2>&1; done; true");
+        Thread.sleep(300L);
     }
 
     private String shell(@NonNull String cmd) throws Exception {

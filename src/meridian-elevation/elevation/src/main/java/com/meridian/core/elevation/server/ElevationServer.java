@@ -40,6 +40,7 @@ public final class ElevationServer {
     private final String token;
     private final ExecutorService pool = Executors.newCachedThreadPool();
     private volatile boolean running = true;
+    private volatile LocalServerSocket serverSocket;
 
     public ElevationServer(String socketName, String token) {
         this.socketName = socketName;
@@ -62,6 +63,7 @@ public final class ElevationServer {
 
     private void run() throws IOException {
         try (LocalServerSocket server = new LocalServerSocket(socketName)) {
+            serverSocket = server;
             Log.i(TAG, "listening on @" + socketName);
             while (running) {
                 LocalSocket client = server.accept();
@@ -101,10 +103,19 @@ public final class ElevationServer {
                             .put("stderr", String.valueOf(e.getMessage()));
                 }
                 Protocol.writeFrame(out, resp);
+                if (!running) closeServer();
             }
         } catch (Exception e) {
             Log.w(TAG, "client error", e);
         }
+    }
+
+    private void closeServer() {
+        LocalServerSocket server = serverSocket;
+        if (server == null) return;
+        try {
+            server.close();
+        } catch (Exception ignored) { }
     }
 
     private JSONObject dispatch(String op, JSONObject req) throws Exception {
@@ -144,12 +155,32 @@ public final class ElevationServer {
                 }
                 return exec(new String[]{"settings", "put", ns, key, val});
             }
+            case "setPriority":
+                return runPriority(req.getString("pkg"), req.getString("level"));
             case "shutdown":
                 running = false;
                 return okResult(0, "bye", "");
             default:
                 return okResult(2, "", "unknown op: " + op);
         }
+    }
+
+    private JSONObject runPriority(String pkg, String level) throws Exception {
+        AppPriority.Level parsed = AppPriority.parse(level);
+        if (!AppPriority.validPackage(pkg) || parsed == null) {
+            return okResult(2, "", "bad package or level");
+        }
+        ArrayList<AppPriority.Outcome> outcomes = new ArrayList<>();
+        for (AppPriority.Step step : AppPriority.steps(pkg, parsed)) {
+            JSONObject one = exec(step.argv);
+            outcomes.add(new AppPriority.Outcome(
+                    step.label,
+                    one.getInt("exit"),
+                    one.optString("stdout", ""),
+                    one.optString("stderr", "")));
+        }
+        AppPriority.Report report = AppPriority.combine(outcomes);
+        return okResult(report.exit, report.stdout, report.stderr);
     }
 
     private static JSONObject okResult(int exit, String stdout, String stderr) throws Exception {

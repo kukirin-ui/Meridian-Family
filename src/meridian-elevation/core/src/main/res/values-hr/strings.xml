@@ -32,7 +32,7 @@
     <string name="pair_wrong">Kod nije ispravan. Pokušaj ponovno s novim kodom.</string>
     <string name="pair_help_title">Treba pomoć?</string>
     <string name="pair_help_body">Uparivanje nije uspjelo dvaput. Možeš nazvati podršku ili podijeliti zaslon.</string>
-    <string name="reboot_note">Android isključuje bežično otklanjanje pogrešaka nakon ponovnog pokretanja. Uparivanje ostaje spremljeno. Ponovno ga uključi, zatim dodirni Ponovno poveži. Ovaj vodič više nije potreban.</string>
+    <string name="reboot_note">Nakon ponovnog pokretanja uključi bežično otklanjanje pogrešaka jednom i dodirni Ponovno poveži. Kad kartica kaže da je pomoćnik na ovom telefonu, Wi-Fi može biti isključen.</string>
 
     <string name="btn_back">Natrag</string>
     <string name="btn_next">Dalje</string>
@@ -184,4 +184,12 @@
     <string name="fam_allow_install">Dopusti Meridian Coreu instalaciju aplikacija, zatim dodirni ponovno.</string>
     <string name="fam_http">Preuzimanje nije uspjelo (HTTP %1$d)</string>
     <string name="fam_store_failed">Preuzimanje nije spremljeno.</string>
+    <string name="link_helper_local">Pomoćnik je na ovom telefonu</string>
+    <string name="link_helper_local_body">Wi-Fi može biti isključen. Mobilni podaci mogu biti uključeni. Nakon ponovnog pokretanja uključi bežično otklanjanje pogrešaka jednom i dodirni Ponovno poveži.</string>
+    <string name="link_helper_stopped">Pomoćnik je stao. Dodirni Ponovno poveži. Bežično otklanjanje pogrešaka mora biti uključeno za taj početak.</string>
+    <string name="fam_priority_hint">Visoki prioritet postavlja standby, Doze popis i način igre. Odgovor telefona je ispod gumba. Brzine takta se ne mijenjaju.</string>
+    <string name="fam_priority_high">Visoki prioritet</string>
+    <string name="fam_priority_normal">Normalno</string>
+    <string name="fam_priority_working">Primjenjujem…</string>
+    <string name="fam_priority_core">Ovaj telefon</string>
 </resources>

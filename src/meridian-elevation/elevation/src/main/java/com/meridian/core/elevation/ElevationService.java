@@ -19,7 +19,7 @@ public final class ElevationService extends Service {
     private final IElevationService.Stub binder = new IElevationService.Stub() {
         @Override public int elevationState() {
             enforce();
-            return Elevation.get(ElevationService.this).state();
+            return BinderState.forClient(Elevation.get(ElevationService.this).state());
         }
 
         @Override public ElevationResult runCommand(String command) {
@@ -52,6 +52,12 @@ public final class ElevationService extends Service {
                 return new ElevationResult(2, "", "null arg");
             }
             return Elevation.get(ElevationService.this).settingsPut(caller, namespace, key, value);
+        }
+
+        @Override public ElevationResult setPriority(String pkg, String level) {
+            String caller = enforce();
+            if (pkg == null || level == null) return new ElevationResult(2, "", "null arg");
+            return Elevation.get(ElevationService.this).setPriority(caller, pkg, level);
         }
     };
 

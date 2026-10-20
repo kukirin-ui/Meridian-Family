@@ -26,8 +26,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.meridian.core.BuildConfig
 import app.meridian.core.R
+import app.meridian.core.bridge.CoreRuntime
 import app.meridian.core.bridge.FamilyCenter
+import com.meridian.core.elevation.LinkTokens
 import app.meridian.core.state.CoreState
 import app.meridian.core.state.LinkSnapshot
 import app.meridian.core.state.formatSize
@@ -95,8 +98,13 @@ private fun ConnectionCard(
     onDisconnect: () -> Unit
 ) {
     val phase = link.phase
+    val onPhone = phase == LinkSnapshot.Phase.CONNECTED && link.detail == LinkTokens.LOCAL_HELPER
     val title = when (phase) {
-        LinkSnapshot.Phase.CONNECTED -> stringResource(R.string.link_adb_active)
+        LinkSnapshot.Phase.CONNECTED -> if (onPhone) {
+            stringResource(R.string.link_helper_local)
+        } else {
+            stringResource(R.string.link_adb_active)
+        }
         LinkSnapshot.Phase.RECONNECTING -> stringResource(R.string.link_reconnecting)
         LinkSnapshot.Phase.CONNECTING -> stringResource(R.string.link_connecting)
         LinkSnapshot.Phase.PAIRING -> stringResource(R.string.link_pairing)
@@ -106,9 +114,17 @@ private fun ConnectionCard(
         )
     }
     val body = when (phase) {
-        LinkSnapshot.Phase.CONNECTED -> link.endpoint ?: stringResource(R.string.link_endpoint_pending)
+        LinkSnapshot.Phase.CONNECTED -> if (onPhone) {
+            stringResource(R.string.link_helper_local_body)
+        } else {
+            link.endpoint ?: stringResource(R.string.link_endpoint_pending)
+        }
         LinkSnapshot.Phase.DISCONNECTED -> if (link.everPaired) {
-            link.detail ?: stringResource(R.string.link_disconnected_hint)
+            when (link.detail) {
+                LinkTokens.HELPER_STOPPED -> stringResource(R.string.link_helper_stopped)
+                null, "" -> stringResource(R.string.link_disconnected_hint)
+                else -> link.detail ?: stringResource(R.string.link_disconnected_hint)
+            }
         } else {
             stringResource(R.string.link_setup_hint)
         }
@@ -141,6 +157,15 @@ private fun ConnectionCard(
         when (phase) {
             LinkSnapshot.Phase.CONNECTED -> {
                 MButton(stringResource(R.string.btn_disconnect), onClick = onDisconnect, primary = false)
+                if (onPhone) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.fam_priority_core),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    PriorityActions(BuildConfig.APPLICATION_ID)
+                }
             }
             LinkSnapshot.Phase.DISCONNECTED, LinkSnapshot.Phase.ERROR -> {
                 if (link.everPaired) {
@@ -169,6 +194,14 @@ private fun FamilySection() {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (CoreState.helperUp) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.fam_priority_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Spacer(Modifier.height(12.dp))
         if (FamilyCenter.rows.isEmpty()) {
             Text(
@@ -181,6 +214,31 @@ private fun FamilySection() {
             FamilyRow(row)
             Spacer(Modifier.height(10.dp))
         }
+    }
+}
+
+@Composable
+private fun PriorityActions(packageName: String) {
+    val busy = CoreState.priorityBusy == packageName
+    val note = CoreState.priorityNotes[packageName]
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(
+            onClick = { CoreRuntime.setAppPriority(packageName, "high") },
+            enabled = CoreState.priorityBusy == null
+        ) {
+            Text(if (busy) stringResource(R.string.fam_priority_working) else stringResource(R.string.fam_priority_high))
+        }
+        TextButton(
+            onClick = { CoreRuntime.setAppPriority(packageName, "normal") },
+            enabled = CoreState.priorityBusy == null
+        ) { Text(stringResource(R.string.fam_priority_normal)) }
+    }
+    if (!note.isNullOrBlank()) {
+        Text(
+            note,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -245,6 +303,10 @@ private fun FamilyRow(row: FamilyCenter.Row) {
                     }
                 }
             }
+        }
+        val installed = row.phase == FamilyCenter.Phase.INSTALLED || row.phase == FamilyCenter.Phase.CONNECTED
+        if (installed && CoreState.helperUp) {
+            PriorityActions(row.entry.packageName)
         }
         if (row.phase == FamilyCenter.Phase.DOWNLOADING) {
             LinearProgressIndicator(

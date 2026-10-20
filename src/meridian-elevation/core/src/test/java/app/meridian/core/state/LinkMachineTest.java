@@ -2,6 +2,8 @@ package app.meridian.core.state;
 
 import app.meridian.core.update.ReleasePolicy;
 
+import com.meridian.core.elevation.LinkTokens;
+
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -14,6 +16,8 @@ public final class LinkMachineTest {
         connectedStartIsIgnored();
         inProgressStartIsIgnored();
         connectedElevation();
+        localHelperKeepsDetail();
+        helperStoppedAsksReconnect();
         dropReturnsDisconnectedWithoutSetup();
         wirelessOffIsDisconnected();
         droppedLinkStaysDisconnected();
@@ -59,8 +63,25 @@ public final class LinkMachineTest {
         LinkSnapshot s = LinkMachine.onElevation(LinkMachine.initial(true), 2, "helper running", "192.168.1.8:42123");
         eq(s.phase, LinkSnapshot.Phase.CONNECTED);
         eq(s.endpoint, "192.168.1.8:42123");
+        eq(null, s.detail);
         eq(true, s.everPaired);
         eq(true, s.wasLive);
+    }
+
+    private static void localHelperKeepsDetail() {
+        LinkSnapshot s = LinkMachine.onElevation(
+                LinkMachine.initial(true), 2, LinkTokens.LOCAL_HELPER, "192.168.1.8:42123");
+        eq(s.phase, LinkSnapshot.Phase.CONNECTED);
+        eq(LinkTokens.LOCAL_HELPER, s.detail);
+    }
+
+    private static void helperStoppedAsksReconnect() {
+        LinkSnapshot live = new LinkSnapshot(
+                LinkSnapshot.Phase.CONNECTED, "10.0.0.2:1", LinkTokens.LOCAL_HELPER, true, true);
+        LinkSnapshot s = LinkMachine.onElevation(live, 0, LinkTokens.HELPER_STOPPED, "10.0.0.2:1");
+        eq(s.phase, LinkSnapshot.Phase.DISCONNECTED);
+        eq(LinkTokens.HELPER_STOPPED, s.detail);
+        eq(LinkMachine.onStart(s).action, LinkMachine.Action.RECONNECT);
     }
 
     private static void dropReturnsDisconnectedWithoutSetup() {

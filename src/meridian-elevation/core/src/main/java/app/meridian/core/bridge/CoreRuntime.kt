@@ -19,6 +19,8 @@ import app.meridian.core.state.ThemeMode
 import com.meridian.core.bridge.ActivityLogStore
 import com.meridian.core.bridge.ModelDownloader
 import com.meridian.core.elevation.Elevation
+import com.meridian.core.elevation.server.AppPriority
+import kotlin.concurrent.thread
 import com.meridian.core.model.ModelLibrary
 import com.meridian.core.settings.FamilyPrefs
 import org.json.JSONObject
@@ -227,10 +229,35 @@ object CoreRuntime {
         val ctx = app ?: return
         Elevation.get(ctx).setListener { state, detail ->
             main.post {
+                CoreState.helperUp = state == Elevation.STATE_RUNNING
                 publish(LinkMachine.onElevation(CoreState.link, state, detail, Elevation.get(ctx).endpoint()))
             }
         }
     }
 
     fun contentUri(uriString: String): Uri = Uri.parse(uriString)
+
+    /** Ask the on-phone helper to set standby, Doze, and game mode for one app. */
+    fun setAppPriority(packageName: String, level: String) {
+        val ctx = app ?: return
+        if (CoreState.priorityBusy != null) return
+        if (!AppPriority.validPackage(packageName) || AppPriority.parse(level) == null) {
+            CoreState.priorityNotes[packageName] = "bad package or level"
+            return
+        }
+        CoreState.priorityBusy = packageName
+        thread(name = "meridian-priority", isDaemon = true) {
+            val result = Elevation.get(ctx).setPriority(ctx.packageName, packageName, level)
+            val raw = (result.stdout + "\n" + result.stderr).trim()
+            val text = when {
+                raw.isEmpty() -> "no output"
+                raw.length <= 900 -> raw
+                else -> raw.substring(0, 900) + "…"
+            }
+            main.post {
+                CoreState.priorityNotes[packageName] = text
+                if (CoreState.priorityBusy == packageName) CoreState.priorityBusy = null
+            }
+        }
+    }
 }
