@@ -45,12 +45,12 @@
       "package": "com.meridian.chat",
       "name": "Meridian Chat",
       "accent": "#8B6CFF",
-      "versionName": "1.5.1",
-      "versionCode": 9,
-      "size": 5410122,
-      "sha256": "3ed768a39b4f5a430bac0c162b01c55c4c15f568c481c629983c94470d94dc0e",
+      "versionName": "1.5.2",
+      "versionCode": 10,
+      "size": 5414218,
+      "sha256": "a906c7b1dec31d5424bc1b9c922a14d79432e1b01fc4a28e639739c8752d6e2c",
       "url": "https://raw.githubusercontent.com/kukirin-ui/Meridian-Family/main/site/apk/MeridianChat.apk",
-      "changelog": "Wide room, family at the top right, a desk for saved work, import, projects and bridges. Model downloads stay in Parallel.",
+      "changelog": "Each seat is its own call, with its own provider and model. Local seats share the one GGUF on the phone. The desk lists the Termux home. A pasted VPN config is saved there and does not start a tunnel.",
       "purpose": "Local and online chat"
     },
     {

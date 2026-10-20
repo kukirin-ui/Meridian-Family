@@ -1,5 +1,11 @@
 # Changelog
 
+## Chat 1.5.2 calls each seat on its own
+
+The seat you tap runs first. Every seat marked In runs after it, one call after another. An online seat sends its own provider and model id. A local seat uses the one GGUF already loaded on the phone, the same file as every other local seat. The desk Termux tab lists and reads the Termux home. It does not install packages. Family settings can write a VPN config you paste into that home as meridian-vpn.conf. Chat does not start a tunnel. Online still waits until Android already reports a VPN.
+
+Chat 1.5.2 (10) installs over the copy already on the phone. Same debug certificate.
+
 ## Chat room, dark Core grid, window clearance
 
 Core 1.4.4 uses dark cards, white type, and a still geometric grid. Gaming 1.4.1, Parallel 1.1.7, and NullCloud 1.0.5 keep the bottom bar below the window so it no longer crosses the frame, and OLED secondary text is lighter. Chat 1.5.1 opens on a wide room. Family sits at the top right. The desk holds saved chats, imported text and zip names, projects, and a with-bridge / without-bridge line for each app. Model downloads stay out of that screen. Seats are roles in the one reply. ICM, when on, asks for Inputs, Process, and Outputs. NullCloud can shape pasted text into a school note or a lecture and keep it on the phone.

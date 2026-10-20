@@ -59,7 +59,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;bac
 label.lbl{display:block;font-size:.85rem;color:var(--muted);margin-top:8px}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:#fff;font-size:.8rem}
 .seg,.tabs{display:flex;gap:6px;margin:8px 0 12px}
-.seg button,.tabs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--fg);font-weight:600}
+.seg button,.tabs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--fg);font-weight:600;font-size:.8rem;padding:0 4px}
 .seg button.on,.tabs button.on{border-color:#fff;color:#fff;box-shadow:0 0 10px rgba(255,255,255,.12)}
 .warn{color:var(--bad);font-size:.9rem}
 .ok{color:var(--ok);font-size:.9rem}
@@ -475,9 +475,9 @@ const defaultCfg = {
   icm: true,
   activeSeat: "clerk",
   seats: [
-    {id:"clerk", name:"Clerk", stay:true},
-    {id:"scout", name:"Scout", stay:false},
-    {id:"scribe", name:"Scribe", stay:false}
+    {id:"clerk", name:"Clerk", stay:true, mode:"online", provider:"groq", model:"openai/gpt-oss-120b"},
+    {id:"scout", name:"Scout", stay:false, mode:"online", provider:"gemini", model:"gemini-3.8-flash"},
+    {id:"scribe", name:"Scribe", stay:false, mode:"local", provider:"groq", model:""}
   ]
 };
 
@@ -519,6 +519,19 @@ function provInfo(id){
 }
 function wireProvLinks(root){ (root||document).querySelectorAll("[data-link]").forEach(b=> b.onclick=()=>{ try{ MeridianPhone.open(b.getAttribute("data-link")); }catch(e){} }); }
 
+function normalizeSeat(s){
+  s = s || {};
+  const mode = s.mode==="local" || s.mode==="online" ? s.mode : (cfg.mode||"online");
+  const provider = s.provider || cfg.provider || "groq";
+  let model = typeof s.model==="string" ? s.model : "";
+  if(s.mode!=="local" && s.mode!=="online"){
+    model = mode==="local" ? "" : ((cfg.models&&cfg.models[provider]) || provById(provider).model || cfg.model || "");
+  }
+  return { id:s.id || uid(), name:String(s.name||"Seat").slice(0,32), stay:!!s.stay, mode:mode, provider:provider, model:model };
+}
+function activeSeat(){
+  return (cfg.seats||[]).find(function(s){ return s.id===cfg.activeSeat; }) || (cfg.seats||[])[0] || null;
+}
 function loadPrefs(){ try{ return Object.assign({}, defaultPrefs, JSON.parse(localStorage.getItem(PREFS_KEY)||"{}")); }catch(e){ return Object.assign({}, defaultPrefs); } }
 function savePrefs(p){ try{ localStorage.setItem(PREFS_KEY, JSON.stringify(p)); }catch(e){} }
 function loadCfg(){ try{ return Object.assign({}, defaultCfg, JSON.parse(localStorage.getItem(CFG_KEY)||"{}")); }catch(e){ return Object.assign({}, defaultCfg); } }
@@ -526,8 +539,9 @@ function saveCfg(c){ try{ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }cat
 let prefs = loadPrefs();
 let cfg = loadCfg();
 if(!Array.isArray(cfg.seats) || !cfg.seats.length) cfg.seats = defaultCfg.seats.map(function(s){ return Object.assign({}, s); });
+cfg.seats = cfg.seats.map(function(s){ return normalizeSeat(s); });
 if(cfg.icm === undefined) cfg.icm = true;
-if(!cfg.activeSeat) cfg.activeSeat = cfg.seats[0].id;
+if(!cfg.activeSeat || !cfg.seats.some(function(s){ return s.id===cfg.activeSeat; })) cfg.activeSeat = cfg.seats[0].id;
 if(prefs.uiScale == null) prefs.uiScale = 1;
 
 function applyChrome(){
@@ -558,6 +572,8 @@ let desk = loadDesk();
 let page = "room";
 let libTab = "about";
 let deskTab = "saved";
+let termuxCwd = "$HOME";
+let termuxState = { status:"idle", lines:[], file:null, text:"", err:"" };
 let view = { name:"room", id: (chats[0] && chats[0].id) || null };
 let draft = "";
 let busy = false;
@@ -568,7 +584,9 @@ if(cfg.model && !cfg.models[cfg.provider]) cfg.models[cfg.provider]=cfg.model;
 let keyPresent = false;
 
 function refreshKeyFlag(){
-  try{ keyPresent = !!(window.MeridianPhone && (MeridianPhone.hasProviderKey ? MeridianPhone.hasProviderKey(cfg.provider||"openrouter") : MeridianPhone.hasApiKey())); }
+  const who = activeSeat();
+  const provider = (who && who.mode!=="local" && who.provider) || cfg.provider || "openrouter";
+  try{ keyPresent = !!(window.MeridianPhone && (MeridianPhone.hasProviderKey ? MeridianPhone.hasProviderKey(provider) : MeridianPhone.hasApiKey())); }
   catch(e){ keyPresent = false; }
 }
 
@@ -623,31 +641,38 @@ function paintLive(){
   const msgs=document.getElementById("msgs"); if(msgs) msgs.scrollTop=msgs.scrollHeight;
 }
 
-function roomBrief(){
-  const seats = (cfg.seats||[]).filter(function(s){ return s.stay; });
-  const active = (cfg.seats||[]).find(function(s){ return s.id===cfg.activeSeat; }) || seats[0];
+function roomBrief(seat){
   const lines = [];
   if(cfg.icm!==false){
     lines.push("ICM (Jake Van Clief, Interpretable Context Methodology): answer under the headings Inputs, Process, and Outputs. Do not invent a fact. Label an unknown as unknown. Keep that shape so a smaller model can carry the same structure.");
   }
-  if(active) lines.push("Active seat: "+active.name+". Answer in that role.");
-  if(seats.length>1) lines.push("Staying seats share this one model: "+seats.map(function(s){ return s.name; }).join(", ")+". Put each staying seat under its own name.");
+  if(seat){
+    lines.push("You are "+seat.name+". Answer only as "+seat.name+". Do not write the other seats.");
+    if(seat.mode==="local") lines.push("You are running as the one GGUF loaded on this phone.");
+  }
   return lines.join("\n");
 }
-function startTurn(history, modeOverride){
+function startTurn(history, seat){
+  const who = seat || activeSeat();
+  const mode = (who && who.mode) || cfg.mode || "online";
+  const provider = (who && who.provider) || cfg.provider || "openrouter";
+  const model = mode==="local" ? "" : ((who && who.model) || provModel(provider));
   const messages = [];
-  const brief = roomBrief();
-  history.filter(m=>m.role==="user"||m.role==="assistant").slice(-20).forEach(m => messages.push({ role:m.role, content:m.content }));
+  const brief = roomBrief(who);
+  history.filter(m=>m.role==="user"||m.role==="assistant").slice(-20).forEach(m => {
+    const content = (m.role==="assistant" && m.seat) ? (m.seat+": "+m.content) : m.content;
+    messages.push({ role:m.role, content:content });
+  });
   if(brief){
     for(let i=messages.length-1;i>=0;i--){
       if(messages[i].role==="user"){ messages[i]={ role:"user", content:brief+"\n\n"+messages[i].content }; break; }
     }
   }
   const req = {
-    mode: modeOverride || cfg.mode || "online",
-    provider: cfg.provider || "openrouter",
-    baseUrl: cfg.provider==="custom" ? (cfg.baseUrl || "") : "",
-    model: provModel(cfg.provider || "openrouter"),
+    mode: mode,
+    provider: provider,
+    baseUrl: provider==="custom" ? (cfg.baseUrl || "") : "",
+    model: model,
     vpnOnly: !!cfg.vpnOnly,
     maxUsdPerTurn: Number(cfg.maxUsdPerTurn) || 0,
     quality: cfg.quality || "balanced",
@@ -657,7 +682,7 @@ function startTurn(history, modeOverride){
   let id;
   try{ id = String(MeridianPhone.agentStart(JSON.stringify(req))); }
   catch(e){ return Promise.resolve({ok:false, message:"Agent bridge unavailable"}); }
-  live = { id:id, text:"", status:"Starting…" };
+  live = { id:id, text:"", status:"Starting…", seat: who ? who.name : seatName(cfg.activeSeat) };
   paint();
   return new Promise(resolve => { pending[id] = { resolve }; });
 }
@@ -675,16 +700,27 @@ function localReady(){
   try{ const st=JSON.parse(MeridianPhone.localEngineStatus()||"{}"); return st.available && st.config && st.config.source; }catch(e){ return false; }
 }
 
-async function agentTurn(history){
-  let res = await startTurn(history);
-  // VPN-only refusal: never silent. Offer Local explicitly for this message.
-  if(!res.ok && res.error==="vpn-required" && localReady() && confirm("No VPN is active, so Online is blocked.\n\nAnswer this message with the on-device model instead? Nothing leaves the phone.")){
-    res = await startTurn(history, "local");
-    if(res.ok) res.content = "[Local — VPN was off] " + (res.content||"");
+let localFallback = null;
+async function agentTurn(history, seat){
+  let res = await startTurn(history, seat);
+  if(!res.ok && res.error==="vpn-required" && seat && seat.mode!=="local" && localReady()){
+    if(localFallback===null) localFallback = confirm("No VPN is active, so Online is blocked.\n\nAnswer this message with the on-device model instead? Nothing leaves the phone. Local seats share the one GGUF already loaded.");
+    if(localFallback){
+      res = await startTurn(history, { id:seat.id, name:seat.name, stay:seat.stay, mode:"local", provider:seat.provider, model:"" });
+      if(res.ok) res.content = "[Local — VPN was off] " + (res.content||"");
+    }
   }
   const out = formatResult(res);
   if(out!=null) return out;
   throw new Error(res.message || res.error || "Agent failed");
+}
+function seatsForTurn(){
+  const all = cfg.seats || [];
+  const active = activeSeat();
+  const out = [];
+  if(active) out.push(active);
+  all.forEach(function(s){ if(s.stay && (!active || s.id!==active.id)) out.push(s); });
+  return out;
 }
 
 function fmtBytes(n){ n=Number(n)||0; return n>=1e9 ? (n/1073741824).toFixed(2)+" GB" : (n/1048576).toFixed(0)+" MB"; }
@@ -696,8 +732,9 @@ function installed(pkg){ try{ return !!(MeridianPhone.appInstalled && MeridianPh
 function openPkg(pkg){ try{ if(MeridianPhone.openApp){ MeridianPhone.openApp(pkg); return; } }catch(e){} toast("Install that Meridian app to open it."); }
 
 function modePill(){
-  if(cfg.mode==="online") return keyPresent ? "Online" : "Online · no key";
-  return "Local";
+  const s = activeSeat();
+  if(s && s.mode==="local") return "Local";
+  return keyPresent ? "Online" : "Online · no key";
 }
 
 
@@ -715,6 +752,28 @@ function dock(){
   }).join("")+'</nav>';
 }
 function toastEl(){ return '<div id="toast" class="pill hidden" style="position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:50;background:#101114"></div>'; }
+function seatProvSelect(seat){
+  const bands=[]; PROVIDERS.forEach(function(p){ if(bands.indexOf(p.band)<0) bands.push(p.band); });
+  return '<select class="field" data-sprov="'+esc(seat.id)+'" aria-label="Provider for '+esc(seat.name)+'">'+bands.map(function(b){
+    return '<optgroup label="'+esc(b)+'">'+PROVIDERS.filter(function(p){ return p.band===b; }).map(function(p){
+      return '<option value="'+p.id+'"'+(p.id===seat.provider?' selected':'')+'>'+esc(p.name)+'</option>';
+    }).join("")+'</optgroup>';
+  }).join("")+'</select>';
+}
+function seatCards(){
+  const current = activeSeat();
+  return (cfg.seats||[]).map(function(s){
+    const here = current && s.id===current.id;
+    const online = s.mode!=="local";
+    if(here){
+      return '<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(s.name)+'</b><label class="muted">In <input type="checkbox" data-stay="'+esc(s.id)+'" '+(s.stay?"checked":"")+'/></label></div><p class="muted" style="margin:6px 0 0">Selected in the room. Its provider and model are the controls above. '+(online?esc(provById(s.provider).name)+" · "+esc(s.model||provById(s.provider).model||""):"On device, the one loaded GGUF.")+'</p></div>';
+    }
+    return '<div class="row" style="display:block" data-seat-card="'+esc(s.id)+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>'+esc(s.name)+'</b><label class="muted">In <input type="checkbox" data-stay="'+esc(s.id)+'" '+(s.stay?"checked":"")+'/></label></div>'+
+      '<div class="seg"><button type="button" data-smode="online" data-sid="'+esc(s.id)+'" class="'+(online?"on":"")+'">Online</button><button type="button" data-smode="local" data-sid="'+esc(s.id)+'" class="'+(online?"":"on")+'">Local</button></div>'+
+      (online?seatProvSelect(s)+'<input class="field" data-smodel="'+esc(s.id)+'" value="'+esc(s.model||"")+'" placeholder="model id"/>':'<p class="muted">Uses the one GGUF already loaded. The same file as every other local seat.</p>')+
+      '</div>';
+  }).join("");
+}
 function seatName(id){
   const s=(cfg.seats||[]).find(function(x){ return x.id===id; });
   return s ? s.name : "Clerk";
@@ -733,13 +792,91 @@ function renderRoom(){
       const who = m.role==="user" ? "You" : (m.seat || seatName(cfg.activeSeat));
       return '<div class="bubble '+m.role+'"><span class="who">'+esc(who)+'</span>'+esc(m.content)+'</div>';
     }).join("")+
-    (busy&&live?'<div class="bubble assistant"><span class="who">'+esc(seatName(cfg.activeSeat))+'</span><div class="muted" id="livestatus" style="font-size:.8rem">'+esc(live.status||"")+'</div><div id="livebubble">'+esc(visibleText(live.text)||"…")+'</div></div>':'')+
+    (busy&&live?'<div class="bubble assistant"><span class="who">'+esc(live.seat||seatName(cfg.activeSeat))+'</span><div class="muted" id="livestatus" style="font-size:.8rem">'+esc(live.status||"")+'</div><div id="livebubble">'+esc(visibleText(live.text)||"…")+'</div></div>':'')+
     '</div><div class="composer"><textarea id="draft" rows="2" placeholder="Message…">'+esc(draft)+'</textarea>'+
     (busy?'<button class="ghost" style="width:auto;padding:0 16px" type="button" id="stop">Stop</button>':'<button class="btn" style="width:auto;padding:0 16px" type="button" id="send">Send</button>')+
     '</div></div></div>';
 }
+function cleanTermux(s){
+  return String(s||"").replace(/\u001b\[[0-9;]*[A-Za-z]/g,"").split("\n").map(function(l){ return l.replace(/\r$/,""); }).filter(function(l){
+    const t=l.trim();
+    if(!t) return false;
+    if(/^exit -?\d+$/.test(t)) return false;
+    if(/^Script (started|done) on /.test(t)) return false;
+    if(/^\[COMMAND_EXIT/.test(t)) return false;
+    if(/^(ls|bash): /.test(t)) return false;
+    return true;
+  });
+}
+function termuxSafe(name){
+  if(!name || name.indexOf("..")>=0 || /[\n\r]/.test(name)) return false;
+  const bare = name.endsWith("/") ? name.slice(0,-1) : name;
+  return bare.length>0 && bare.indexOf("/")<0;
+}
+function termuxJoin(name){
+  const label = String(name||"").replace(/\/$/,"");
+  if(termuxCwd==="$HOME") return "$HOME/"+label;
+  return termuxCwd.replace(/\/$/,"")+"/"+label;
+}
+function loadTermux(){
+  termuxState = { status:"reading", lines:[], file:null, text:"", err:"" };
+  paint();
+  setTimeout(function(){
+    let raw="";
+    try{ raw = String(MeridianPhone.entries(termuxCwd)); }
+    catch(e){ raw = String(e&&e.message||e); }
+    if(termuxCwd!=="$HOME" && (/outside the Termux home/.test(raw) || /No such file or directory/.test(raw))){
+      termuxCwd="$HOME";
+      loadTermux();
+      return;
+    }
+    const lines = cleanTermux(raw).filter(termuxSafe);
+    const bad = /exit 1/.test(raw) || /not installed/.test(raw) || /outside the Termux home/.test(raw) || /already running/.test(raw);
+    termuxState = { status:"ready", lines: bad && !lines.length ? [] : lines, file:null, text:"", err: bad ? raw : "" };
+    if(page==="desk" && deskTab==="termux") paint();
+  }, 20);
+}
+function openTermuxFile(path){
+  termuxState.status="reading";
+  paint();
+  setTimeout(function(){
+    let text="";
+    try{ text = String(MeridianPhone.readFile(path)); }
+    catch(e){ text = String(e&&e.message||e); }
+    text = text.replace(/\n?exit -?\d+\s*$/,"");
+    if(text.indexOf("\u0000")>=0) text = "This file is not text, so it is not shown.";
+    termuxState.status="ready";
+    termuxState.file=path;
+    termuxState.text=text.slice(0,80000);
+    if(page==="desk" && deskTab==="termux") paint();
+  }, 20);
+}
+function renderTermux(){
+  const up = termuxCwd!=="$HOME";
+  let body = '<p class="muted">Files under the Termux home. Chat lists and reads them. It does not install packages. A folder name ends with /.</p>'+
+    '<p class="muted" style="word-break:break-all">'+esc(termuxCwd)+'</p>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+
+    (up?'<button class="ghost" type="button" id="tx-up" style="width:auto">Up</button>':'')+
+    '<button class="ghost" type="button" id="tx-refresh" style="width:auto">Refresh</button>'+
+    '<button class="ghost" type="button" id="tx-allow" style="width:auto">Allow Termux</button></div>';
+  if(termuxState.status==="reading" || termuxState.status==="idle"){
+    body += '<p class="muted">Reading…</p>';
+  } else if(termuxState.file){
+    body += '<p style="word-break:break-all"><b>'+esc(termuxState.file)+'</b></p><button class="ghost" type="button" id="tx-back" style="width:auto;margin-bottom:8px">Back to the list</button>'+
+      '<pre style="white-space:pre-wrap;margin:0;font:0.85rem/1.45 ui-monospace,monospace">'+esc(termuxState.text)+'</pre>';
+  } else {
+    if(termuxState.err && !termuxState.lines.length) body += '<p class="warn">'+esc(String(termuxState.err).split("\n")[0])+'</p>';
+    const dirs = termuxState.lines.filter(function(n){ return n.endsWith("/"); }).sort();
+    const files = termuxState.lines.filter(function(n){ return !n.endsWith("/"); }).sort();
+    const rows = dirs.concat(files).map(function(n){
+      return '<button class="row" type="button" data-tx="'+esc(n)+'"><span>'+esc(n)+'</span></button>';
+    }).join("");
+    body += '<div class="list">'+(rows||'<p class="muted">Empty.</p>')+'</div>';
+  }
+  return body;
+}
 function renderDesk(){
-  const tabs=[["saved","Saved"],["import","Import"],["projects","Projects"],["connectors","Connectors"]];
+  const tabs=[["saved","Saved"],["import","Import"],["projects","Projects"],["termux","Termux"],["connectors","Connectors"]];
   let body="";
   if(deskTab==="saved"){
     const list=chats.slice().sort(function(a,b){ return b.updated-a.updated; });
@@ -761,11 +898,13 @@ function renderDesk(){
     body='<label class="lbl">Project name</label><input class="field" id="proj-name" placeholder="Name"/>'+
       '<label class="lbl">Note</label><textarea class="field" id="proj-note" rows="3" placeholder="What this project is"></textarea>'+
       '<button class="btn" type="button" id="proj-add">Save project</button><div class="list" style="margin-top:10px">'+(rows||'<p class="muted">No projects yet.</p>')+'</div>';
+  } else if(deskTab==="termux"){
+    body = renderTermux();
   } else {
     body='<div class="list">'+
       bridgeRow("Meridian Core","com.meridian.core","Alone, Chat keeps its own key and its own look.","Linked, theme, language, motion and the VPN-only switch follow the family copy. Core can hand Chat a GGUF it already has. Chat does not gain wireless debugging.")+
       bridgeRow("Meridian Gaming","com.meridian.shell.gaming","Alone, Chat does not read temperatures or change a game.","Linked, the shared look follows the family. Gauges and tuning stay in Gaming.")+
-      bridgeRow("Parallel","com.meridian.parallel","Alone, Chat does not install packages or run Termux.","Linked, the shared look follows the family. Model downloads and tests stay in Parallel. This screen does not mount the Termux home folder.")+
+      bridgeRow("Parallel","com.meridian.parallel","Without Parallel, Chat still lists and reads the Termux home when Termux is installed. It does not install packages or run tests.","With Parallel, downloads and tests stay there. Chat's Termux tab still only lists and reads under the Termux home.")+
       bridgeRow("NullCloud","com.meridian.nullcloud","Alone, Chat does not edit NullCloud documents.","Linked, the shared look follows the family. Reading and notes stay in NullCloud.")+
       '</div>';
   }
@@ -784,20 +923,21 @@ function renderLibrary(){
   const tabs=[["about","About"],["bridges","Bridges"],["faq","FAQ"],["legal","Legal"]];
   let body="";
   if(libTab==="about"){
-    body='<p>Meridian Chat is one room. Online uses a key you paste. Local uses a GGUF already on this phone. Seats are roles in that one reply. They are not four separate models.</p>'+
+    body='<p>Meridian Chat is one room. The seat you tap is called. Every seat marked In is called after it, one after another, each with its own provider and model id. Online seats can differ. Local seats all use the one GGUF already loaded on this phone.</p>'+
       '<p class="muted">ICM, when it is on, asks the model to answer as Inputs, Process, and Outputs, and to label anything it does not know. That is Jake Van Clief\'s Interpretable Context Methodology as this family already writes it. Turning it on does not shrink the model. It keeps the answer in a shape a smaller model can follow.</p>'+
       '<p class="muted">This build leaves every control unlocked. A paid VPN and locked bridges are not for sale here.</p>';
   } else if(libTab==="bridges"){
     body='<div class="list">'+
       bridgeRow("Meridian Core","com.meridian.core","Chat works with the key and model on this phone.","Shared look, and a model Core already shares. No wireless debugging.")+
-      bridgeRow("Parallel","com.meridian.parallel","Chat does not download or test models.","Open Parallel for downloads, Termux, and tests.")+
+      bridgeRow("Parallel","com.meridian.parallel","Chat does not download or test models. The desk can still list the Termux home.","Open Parallel for downloads, tests, and the fuller file tools.")+
       bridgeRow("Meridian Gaming","com.meridian.shell.gaming","Chat does not tune the phone.","Shared look only.")+
       bridgeRow("NullCloud","com.meridian.nullcloud","Chat does not read pages or PDFs.","Shared look only. Reading stays in NullCloud.")+
       '</div>';
   } else if(libTab==="faq"){
     body='<p><b>Where do models go?</b><br>Parallel. Chat only points at a file that is already here, or one Core already shares.</p>'+
-      '<p><b>Does the VPN switch start a VPN?</b><br>No. It blocks Online when Android says no VPN is running. Bring the VPN you already pay for.</p>'+
-      '<p><b>Do seats run at the same time?</b><br>No. One model writes every seat you leave in the room.</p>'+
+      '<p><b>Does the VPN switch start a VPN?</b><br>No. It blocks Online when Android says no VPN is running. Family settings can also write a config you paste into the Termux home as meridian-vpn.conf. That file does not start a tunnel. Your VPN app has to connect.</p>'+
+      '<p><b>Do seats run at the same time?</b><br>No. The tapped seat runs, then each seat marked In, one call after another. Online seats send their own provider and model id. Local seats share the one loaded GGUF.</p>'+
+      '<p><b>Where are Termux files?</b><br>Desk, Termux. Chat lists and reads under the Termux home. It does not install packages.</p>'+
       '<p><b>Where is the key stored?</b><br>Android Keystore, per provider. It is not written into the chat log.</p>';
   } else {
     body='<p>llama.cpp is MIT, copyright 2023–2026 The ggml authors, commit 33d6135. kryzz-ai is MIT, copyright 2026 Kristofers Kemers, agent loop adapted from commit 867773f. The full licence files ship beside those projects in the source tree.</p>'+
@@ -840,10 +980,13 @@ function renderSettings(){
     '<label class="lbl">Quality (both modes)</label><select class="field" id="cfg-quality"><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="max">Max (review)</option></select>'+
     '<label class="lbl">Step budget (tool rounds)</label><input class="field" id="cfg-budget" inputmode="numeric" value="'+esc(String(cfg.stepBudget||16))+'"/>'+
     '<div class="toggle"><span>ICM answers (Inputs, Process, Outputs)</span><input type="checkbox" id="cfg-icm" '+(cfg.icm!==false?"checked":"")+'/></div>'+
-    '<p class="muted">Seats share the one model you selected. "In" means that role is included in the next reply.</p>'+
-    '<div class="list">'+(cfg.seats||[]).map(function(s){
-      return '<div class="row"><span>'+esc(s.name)+'</span><input type="checkbox" data-stay="'+esc(s.id)+'" '+(s.stay?"checked":"")+'/></div>';
-    }).join("")+'</div>'+
+    '<p class="sec">Your VPN config</p>'+
+    '<p class="muted">Chat cannot start a tunnel. Paste a config and it is written to the Termux home as meridian-vpn.conf. The text is not kept on this page. Android has to be running your VPN app before Online will go out.</p>'+
+    '<textarea class="field" id="vpn-conf" rows="4" placeholder="Paste a config. It is not stored in Chat."></textarea>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" type="button" id="vpn-save" style="width:auto">Save to Termux home</button><button class="ghost" type="button" id="vpn-settings" style="width:auto">Open Android settings</button></div>'+
+    '<p class="sec">Seats</p>'+
+    '<p class="muted">The mode above is the seat selected in the room. Each other row is its own call. In means that seat answers after the one you tapped. Local seats share the one GGUF loaded on this phone.</p>'+
+    '<div class="list">'+seatCards()+'</div>'+
     '<div style="display:flex;gap:8px"><input class="field" id="seat-name" placeholder="Add a seat" style="margin:0"/><button class="ghost" type="button" id="seat-add" style="width:auto">Add</button></div>'+
     '<p class="sec">Look</p>'+
     '<div class="seg"><button type="button" id="zoom-out">Smaller</button><button type="button" id="zoom-in">Larger</button></div>'+
@@ -880,9 +1023,18 @@ function bind(){
   if(ns) ns.onclick = ()=>{ const c={ id:uid(), title:"New chat", updated:Date.now(), messages:[], seat:cfg.activeSeat }; chats.unshift(c); saveChats(chats); page="room"; view={name:"room",id:c.id}; draft=""; paint(); };
   document.querySelectorAll("[data-open]").forEach(b=> b.onclick=()=>{ page="room"; view={name:"room",id:b.getAttribute("data-open")}; draft=""; paint(); });
   document.querySelectorAll("[data-page]").forEach(b=> b.onclick=()=>{ page=b.getAttribute("data-page"); paint(); });
-  document.querySelectorAll("[data-desk]").forEach(b=> b.onclick=()=>{ deskTab=b.getAttribute("data-desk"); paint(); });
+  document.querySelectorAll("[data-desk]").forEach(b=> b.onclick=()=>{
+    deskTab=b.getAttribute("data-desk");
+    if(deskTab==="termux") loadTermux();
+    else paint();
+  });
   document.querySelectorAll("[data-lib]").forEach(b=> b.onclick=()=>{ libTab=b.getAttribute("data-lib"); paint(); });
-  document.querySelectorAll("[data-seat]").forEach(b=> b.onclick=()=>{ cfg.activeSeat=b.getAttribute("data-seat"); saveCfg(cfg); paint(); });
+  document.querySelectorAll("[data-seat]").forEach(b=> b.onclick=()=>{
+    cfg.activeSeat=b.getAttribute("data-seat");
+    const s=activeSeat();
+    if(s){ cfg.mode=s.mode||cfg.mode; cfg.provider=s.provider||cfg.provider; if(s.mode!=="local" && s.model) cfg.model=s.model; }
+    saveCfg(cfg); paint();
+  });
   document.querySelectorAll("[data-open-pkg]").forEach(b=> b.onclick=()=> openPkg(b.getAttribute("data-open-pkg")));
   document.querySelectorAll("[data-stay]").forEach(b=> b.onchange=()=>{
     const id=b.getAttribute("data-stay");
@@ -894,7 +1046,8 @@ function bind(){
     const el=document.getElementById("seat-name");
     const name=(el&&el.value||"").trim();
     if(!name) return;
-    cfg.seats.push({ id:uid(), name:name.slice(0,32), stay:true });
+    const cur=activeSeat()||{};
+    cfg.seats.push(normalizeSeat({ id:uid(), name:name.slice(0,32), stay:true, mode:cur.mode||cfg.mode, provider:cur.provider||cfg.provider, model:cur.mode==="local"?"":(cur.model||cfg.model||"") }));
     saveCfg(cfg); paint(); queueMicrotask(fillSettings);
   };
   const zin=document.getElementById("zoom-in");
@@ -934,8 +1087,74 @@ function bind(){
     desk.projects=desk.projects.filter(function(p){ return p.id!==id; });
     saveDesk(desk); paint();
   });
+  const txUp=document.getElementById("tx-up");
+  if(txUp) txUp.onclick=()=>{
+    if(termuxCwd==="$HOME") return;
+    const parts=termuxCwd.split("/");
+    parts.pop();
+    const next=parts.join("/");
+    termuxCwd = !next || next==="$HOME" ? "$HOME" : next;
+    loadTermux();
+  };
+  const txRefresh=document.getElementById("tx-refresh");
+  if(txRefresh) txRefresh.onclick=()=>{ termuxState.file=null; loadTermux(); };
+  const txAllow=document.getElementById("tx-allow");
+  if(txAllow) txAllow.onclick=()=>{
+    let r="";
+    try{ r=String(MeridianPhone.askTermuxPermission()); }catch(e){ r=String(e&&e.message||e); }
+    toast(r==="granted"?"Termux allowed":r==="missing"?"Termux is not installed":"Termux: "+r);
+  };
+  const txBack=document.getElementById("tx-back");
+  if(txBack) txBack.onclick=()=>{ termuxState.file=null; termuxState.text=""; paint(); };
+  document.querySelectorAll("[data-tx]").forEach(b=> b.onclick=()=>{
+    const name=b.getAttribute("data-tx");
+    if(!termuxSafe(name)) return;
+    if(name.endsWith("/")){ termuxCwd=termuxJoin(name); loadTermux(); return; }
+    openTermuxFile(termuxJoin(name));
+  });
+  document.querySelectorAll("[data-smode]").forEach(b=> b.onclick=()=>{
+    const id=b.getAttribute("data-sid");
+    const mode=b.getAttribute("data-smode")==="local"?"local":"online";
+    cfg.seats.forEach(function(s){ if(s.id===id) s.mode=mode; });
+    saveCfg(cfg);
+    if(sheet==="settings"){ paint(); queueMicrotask(fillSettings); }
+  });
+  document.querySelectorAll("[data-sprov]").forEach(el=> el.onchange=()=>{
+    const id=el.getAttribute("data-sprov");
+    cfg.seats.forEach(function(s){
+      if(s.id!==id) return;
+      s.provider=el.value;
+      if(!s.model) s.model=provById(s.provider).model||"";
+    });
+    saveCfg(cfg);
+  });
+  document.querySelectorAll("[data-smodel]").forEach(el=> el.onchange=()=>{
+    const id=el.getAttribute("data-smodel");
+    cfg.seats.forEach(function(s){ if(s.id===id && s.mode!=="local") s.model=el.value.trim(); });
+    saveCfg(cfg);
+  });
+  const vpnSave=document.getElementById("vpn-save");
+  if(vpnSave) vpnSave.onclick=()=>{
+    const el=document.getElementById("vpn-conf");
+    const text=el?el.value:"";
+    if(!text.trim()){ toast("Paste a config first"); return; }
+    if(text.length>12000){ toast("That config is too long to send through Termux"); return; }
+    if(text.indexOf("\u0000")>=0){ toast("That text is not a config"); return; }
+    let raw="";
+    try{ raw=String(MeridianPhone.writeFile("$HOME/meridian-vpn.conf", text)); }
+    catch(e){ raw=String(e&&e.message||e); }
+    if(el) el.value="";
+    if(/not installed|outside the Termux home|already running|exit 1/.test(raw)) toast(raw.split("\n")[0]||"Termux did not write the file");
+    else toast("Saved in the Termux home. Chat did not start a tunnel.");
+  };
+  const vpnSet=document.getElementById("vpn-settings");
+  if(vpnSet) vpnSet.onclick=()=>{ try{ MeridianPhone.openDeviceSettings(""); }catch(e){ toast("Settings did not open"); } };
   /* family rows are handled by MeridianFamilyUi */
-  const os=document.getElementById("openset"); if(os) os.onclick=()=>{ sheet="settings"; paint(); queueMicrotask(fillSettings); };
+  const os=document.getElementById("openset"); if(os) os.onclick=()=>{
+    const s=activeSeat();
+    if(s){ cfg.mode=s.mode||cfg.mode; cfg.provider=s.provider||cfg.provider; if(s.mode!=="local" && s.model){ cfg.model=s.model; cfg.models[s.provider]=s.model; } }
+    sheet="settings"; paint(); queueMicrotask(fillSettings);
+  };
   const cs=document.getElementById("closeset"); if(cs) cs.onclick=()=>{ sheet=null; paint(); };
   const send=document.getElementById("send");
   const ta=document.getElementById("draft");
@@ -944,9 +1163,12 @@ function bind(){
   const wipe=document.getElementById("wipe"); if(wipe) wipe.onclick=()=>{ if(confirm("Delete all chats?")){ chats=[]; saveChats(chats); sheet=null; view={name:"room",id:null}; page="room"; paint(); }};
   document.querySelectorAll("#modeseg [data-mode]").forEach(b=> b.onclick=()=>{
     cfg.mode=b.getAttribute("data-mode");
+    const s=activeSeat(); if(s) s.mode=cfg.mode;
+    saveCfg(cfg);
     document.querySelectorAll("#modeseg button").forEach(x=>x.classList.toggle("on", x===b));
     const box=document.getElementById("onlinebox"); if(box) box.classList.toggle("hidden", cfg.mode!=="online");
     const lb=document.getElementById("localbox"); if(lb){ lb.classList.toggle("hidden", cfg.mode!=="local"); paintLocalBox(); }
+    if(sheet==="settings"){ paint(); queueMicrotask(fillSettings); }
   });
   const stop=document.getElementById("stop");
   if(stop) stop.onclick=()=>{ if(live){ try{ MeridianPhone.agentCancel(live.id); }catch(e){} live.status="Stopping…"; paintLive(); } };
@@ -955,6 +1177,11 @@ function bind(){
     const mEl=document.getElementById("cfg-model");
     if(mEl && mEl.value.trim()) cfg.models[cfg.provider]=mEl.value.trim();
     cfg.provider=provSel.value;
+    const seatNow=activeSeat();
+    if(seatNow && seatNow.mode!=="local"){
+      seatNow.provider=cfg.provider;
+      if(mEl) seatNow.model=provModel(cfg.provider);
+    }
     if(mEl) mEl.value=provModel(cfg.provider);
     const info=document.getElementById("provinfo"); if(info){ info.innerHTML=provInfo(cfg.provider); wireProvLinks(info); }
     const cu=document.getElementById("customurl"); if(cu) cu.classList.toggle("hidden", cfg.provider!=="custom");
@@ -964,6 +1191,12 @@ function bind(){
     const ke=document.getElementById("cfg-key"); if(ke) ke.placeholder=keyPresent?"Saved (encrypted). Paste to replace":"Paste key, stored with Android Keystore";
   };
   wireProvLinks(document.getElementById("provinfo"));
+  const modelLive=document.getElementById("cfg-model");
+  if(modelLive) modelLive.onchange=()=>{
+    const s=activeSeat();
+    const v=modelLive.value.trim();
+    if(s && s.mode!=="local"){ s.model=v; s.provider=cfg.provider; cfg.model=v; cfg.models[cfg.provider]=v; saveCfg(cfg); }
+  };
   const sav=document.getElementById("savecfg");
   if(sav) sav.onclick=()=> saveSettings();
 }
@@ -1136,6 +1369,22 @@ function saveSettings(){
   // mode/provider from seg classes
   const modeOn=document.querySelector("#modeseg button.on"); if(modeOn) cfg.mode=modeOn.getAttribute("data-mode");
   cfg.models[cfg.provider]=cfg.model;
+  const chosen=activeSeat();
+  if(chosen){
+    chosen.mode=cfg.mode||chosen.mode;
+    chosen.provider=cfg.provider||chosen.provider;
+    chosen.model=cfg.mode==="local" ? "" : (cfg.model||chosen.model||"");
+  }
+  (cfg.seats||[]).forEach(function(s){
+    if(chosen && s.id===chosen.id) return;
+    const prov=document.querySelector('[data-sprov="'+s.id+'"]');
+    const model=document.querySelector('[data-smodel="'+s.id+'"]');
+    const modeBtn=document.querySelector('[data-smode][data-sid="'+s.id+'"].on');
+    if(modeBtn) s.mode=modeBtn.getAttribute("data-smode")==="local"?"local":"online";
+    if(prov) s.provider=prov.value;
+    if(model && s.mode!=="local") s.model=model.value.trim();
+    if(s.mode==="local") s.model="";
+  });
   saveCfg(cfg);
   savePrefs(prefs);   // pushes the shared VPN-only setting too
   const keyEl=document.getElementById("cfg-key");
@@ -1166,17 +1415,26 @@ async function doSend(){
   c.messages.push({ role:"user", content:text, ts:Date.now() });
   c.title = c.messages.length===1 ? text.slice(0,40) : c.title;
   c.updated=Date.now(); saveChats(chats); paint();
-  let reply;
-  if(blocked){ reply = blocked; }
-  else {
-    try{ reply = await agentTurn(c.messages); }
-    catch(e){ reply = "Agent error: "+(e.message||e); }
+  if(blocked){
+    live = null;
+    c.messages.push({ role:"assistant", content:blocked, ts:Date.now(), seat:seatName(cfg.activeSeat) });
+    c.updated=Date.now(); saveChats(chats); busy=false; paint();
+    return;
   }
-  live = null;
-  const outBlock = contentBlocked(reply);
-  if(outBlock) reply = outBlock;
-  c.messages.push({ role:"assistant", content:reply, ts:Date.now(), seat:seatName(cfg.activeSeat) });
-  c.updated=Date.now(); saveChats(chats); busy=false; paint();
+  localFallback = null;
+  const queue = seatsForTurn();
+  for(let i=0;i<queue.length;i++){
+    const seat = queue[i];
+    let reply;
+    try{ reply = await agentTurn(c.messages, seat); }
+    catch(e){ reply = seat.name+": "+(e.message||e); }
+    live = null;
+    const outBlock = contentBlocked(reply);
+    if(outBlock) reply = outBlock;
+    c.messages.push({ role:"assistant", content:reply, ts:Date.now(), seat:seat.name });
+    c.updated=Date.now(); saveChats(chats); paint();
+  }
+  busy=false; paint();
 }
 
 /* Family settings sync (Core first, else peers): shared keys follow the newest change; accent stays per app. */
