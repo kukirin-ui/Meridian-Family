@@ -223,7 +223,12 @@ private fun HelpCard() {
             stringResource(R.string.btn_call_help),
             onClick = {
                 try {
-                    context.startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    context.startActivity(
+                        Intent(
+                            Intent.ACTION_SENDTO,
+                            Uri.parse("mailto:kalyx.solutions@proton.me?subject=Meridian%20Core%20support")
+                        )
+                    )
                 } catch (_: Exception) { }
             },
             primary = false

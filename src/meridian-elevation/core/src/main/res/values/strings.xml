@@ -31,7 +31,7 @@
     <string name="family_stock">Stock Android</string>
     <string name="pair_wrong">That code did not work. Try again with a new code.</string>
     <string name="pair_help_title">Need help?</string>
-    <string name="pair_help_body">Pairing failed twice. Call for support or share your screen so someone can guide you.</string>
+    <string name="pair_help_body">Pairing failed twice. Write to support or share your screen so someone can guide you.</string>
     <string name="reboot_note">After a reboot, turn Wireless debugging on once and tap Reconnect. When the card says the helper is on this phone, Wi-Fi can be off.</string>
 
     <string name="btn_back">Back</string>
@@ -41,7 +41,7 @@
     <string name="btn_download">Download</string>
     <string name="btn_clear">Clear</string>
     <string name="btn_delete">Delete</string>
-    <string name="btn_call_help">Call support</string>
+    <string name="btn_call_help">kalyx.solutions@proton.me</string>
     <string name="btn_share_screen">Share screen</string>
 
     <string name="models_title">Models</string>
@@ -87,6 +87,9 @@
     <string name="about_licences">Open-source licences</string>
     <string name="about_privacy">Privacy</string>
     <string name="about_privacy_body">Everything stays on this device. Core does not send models, settings, or activity to any server.</string>
+    <string name="about_support">Copyright and support</string>
+    <string name="about_support_body">Write to this address for copyright and support.</string>
+    <string name="about_support_mail">kalyx.solutions@proton.me</string>
 
     <string name="pair_working">Pairing…</string>
     <string name="btn_open_developer">Open Developer options</string>

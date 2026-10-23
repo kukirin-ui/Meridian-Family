@@ -34,7 +34,7 @@
     background: #102038;
   }
   html[data-theme="oled"] {
-    --bg:#000000; --fg:#E4E2DC; --muted:#8A8A8A; --line:rgba(255,255,255,.16);
+    --bg:#000000; --fg:#F4F1EA; --muted:#D4D0C8; --line:rgba(255,255,255,.16);
     --card:#000000; --plate:#000000; --field:#000000; --navbg:#000000;
     --header:#000000; --win:#000000; --ico:#E4E2DC; --chip:#000000; --top:#000000;
     --ink:#000000; --termbg:#000000; --termfg:#E4E2DC; --track:#1A1A1A;
@@ -99,7 +99,7 @@
   .btn.pay { background: var(--btn); color: var(--btnfg); border-color: var(--btn); }
   #moreback, #shelfback { align-self: flex-start; width: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px 0 12px; }
   #moreback::before, #shelfback::before { content: ""; width: 8px; height: 8px; border-left: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg); margin-left: 2px; }
-  #main { flex: 1; min-height: 0; overflow: hidden; overflow-x: hidden; display: flex; flex-direction: column; padding: 8px 8px calc(66px + env(safe-area-inset-bottom)); }
+  #main { flex: 1; min-height: 0; overflow: hidden; overflow-x: hidden; display: flex; flex-direction: column; padding: 8px 8px calc(84px + env(safe-area-inset-bottom)); }
   body.console #main { padding-bottom: calc(116px + env(safe-area-inset-bottom)); }
   body.ime #main { padding-bottom: calc(20px + var(--kb, 0px)); }
   body.ime nav { visibility: hidden; }
@@ -520,6 +520,25 @@
   @media (orientation: landscape) and (max-height: 600px) {
     body.kbopen.console .term { height: auto; max-height: max(60px, calc(100dvh - var(--kb, 0px) - 150px)); }
   }
+  /* Short sideways phone, outside the console: files, plans, and logs keep a scrolling text well. The bar stays under the window. */
+  @media (orientation: landscape) and (max-height: 600px) {
+    body:not(.console) header { min-height: 44px; height: 44px; padding-top: 0; }
+    body:not(.console) .brandlogo { width: 28px; height: 28px; }
+    body:not(.console) .wintop { height: 36px; }
+    body:not(.console) .wintop > b, body:not(.console) h2 { font-size: 16px; }
+    body:not(.console) .winbody { padding: 8px 10px 16px; }
+    body:not(.console) #editor, body:not(.console) textarea.cmd { max-height: 34dvh; }
+    body:not(.console) .meshlog, body:not(.console) pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 34dvh; }
+    .filegrid .ico { min-height: 44px; }
+  }
+  @media (orientation: landscape) and (max-height: 600px) and (max-width: 719px) {
+    html[data-family="parallel"] body:not(.console):not(.ime) #main { padding-bottom: calc(56px + env(safe-area-inset-bottom)) !important; }
+    body:not(.console) nav button { height: 44px; min-height: 44px; }
+  }
+  @media (orientation: landscape) and (max-height: 600px) and (min-width: 720px) {
+    body:not(.console) nav { top: 48px; }
+    body:not(.console) nav button { min-height: 40px; }
+  }
   /* One inset for every divider: lines sit 16px inside the card border, in line with the text, and never touch it. */
   .kv::before, .rowline::after, .accordion::before, .deskfoot::before, .deskbar::after, .desktools::after { left: 16px; right: 16px; }
   .accordion { width: calc(100% + 32px); box-sizing: border-box; }
@@ -618,7 +637,7 @@
       ".mfam-sheet .muted{color:#D0D4DC}",
       ".mfam-actions{display:flex;gap:8px;flex-wrap:wrap}",
       ".mfam-actions button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #3a3a40;background:transparent;color:inherit;font:inherit}",
-      "html[data-family] nav{left:16px!important;right:16px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important}",
+      "@media (max-width:719px){html[data-family] nav{left:8px!important;right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}html[data-family] #main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}}",
       "html[data-family] #dock{left:16px!important;right:16px!important}",
       "html[data-family] #main,html[data-family] #app{padding-left:12px;padding-right:12px}",
       "html[data-family] .plate,html[data-family] .studio-card,html[data-family] article.plate{padding:16px}",
@@ -1476,6 +1495,51 @@ function refuseCmd(cmd) {
   if (s.length > 100000) return "That command is too long to run from here.";
   return "";
 }
+function heavyCmd(cmd) {
+  const lines = String(cmd || "").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const s = lines[i];
+    if (/^\s*#/.test(s) || /^\s*echo\b/.test(s)) continue;
+    if (/\bpkg\s+(install|upgrade)\b/.test(s)) return true;
+    if (/\bapt(-get)?\s+(install|upgrade)\b/.test(s)) return true;
+    if (/\bproot-distro\s+install\b/.test(s)) return true;
+    if (/\b(cmake|ninja|rustc|cargo|g\+\+|clang\+\+)\b/.test(s)) return true;
+    if (/\b(curl|wget)\b/.test(s) && /\.gguf\b/.test(s)) return true;
+    if (/\bllama-(cli|server)\b/.test(s)) return true;
+  }
+  return false;
+}
+function zoneHeat() {
+  let zones = [];
+  try {
+    const probe = live() || {};
+    zones = Array.isArray(probe.zones) ? probe.zones : [];
+  } catch (e) { zones = []; }
+  let battery = null;
+  let chip = null;
+  zones.forEach(function (z) {
+    const c = Number(z && z.c);
+    if (!Number.isFinite(c) || c <= 0 || c > 120) return;
+    const name = String((z && z.name) || "").toLowerCase();
+    if (/battery|batt|skin|bms|charge|chg/.test(name)) battery = battery == null ? c : Math.max(battery, c);
+    else chip = chip == null ? c : Math.max(chip, c);
+  });
+  return { battery: battery, chip: chip };
+}
+function overloadReason(cmd) {
+  if (!heavyCmd(cmd)) return "";
+  const z = zoneHeat();
+  const batLim = heatLimit();
+  if (z.battery != null && z.battery >= batLim) {
+    return "The battery sensor reads " + z.battery.toFixed(1) + " C, at or above the " + batLim + " C stop. This install or build was not started.";
+  }
+  let pause = 69;
+  try { pause = Number(heatLimits().pause) || 69; } catch (e) { pause = 69; }
+  if (z.chip != null && z.chip >= pause) {
+    return "A chip sensor reads " + z.chip.toFixed(1) + " C, at or above the " + pause + " C pause. This install or build was not started.";
+  }
+  return "";
+}
 function saveDraft(text) {
   try {
     if (text) localStorage.setItem("m-draft", text);
@@ -1677,6 +1741,15 @@ function explainOut(cmd, out) {
   }
   if (/Not allowed to start service|app is in background|Termux was asleep/.test(t)) {
     return "Termux was asleep. Android blocked the command because Termux had no running process. Open Termux, leave it open for a second, then run this again.\n\nexit 1";
+  }
+  const endCode = t.match(/exit (\d+)\s*$/);
+  if (endCode && endCode[1] !== "0") {
+    const kind = fixKind(t);
+    const already = /Releasing a stuck package installer/.test(String(cmd || ""));
+    if ((kind === "lock" || kind === "configure") && already) t += "\n\nThat finish already ran once. Parallel will not run it again on its own. The button is there if you want another try.";
+    else if (kind === "lock" || kind === "configure") t += "\n\nParallel will try once to finish this interrupted install. It does not install a different tool, and it does not loop.";
+    else if (kind === "missing" || kind === "mirror") t += "\n\nParallel did not change the phone for this. Use the button if you want that step.";
+    else if (!/was not started|Termux was asleep|Not connected|too long to run|shell cannot run/.test(t)) t += "\n\nParallel left this as it is. There is no automatic change for this error.";
   }
   const body = t.replace(/\n?exit -?\d+\s*$/, "").trim();
   if (!body) {
@@ -2521,12 +2594,41 @@ function askHint(text) {
   if (/^(what|who|why|when|where|explain|define|tell me)\b/.test(t) || t.indexOf("?") >= 0) return "This is a question. You will get the answer, not a command.";
   return "Query the terminal or describe the job. Example: show disk use. Or: install Python.";
 }
+function suggestBuilds() {
+  let ram = 0;
+  try { ram = Number((live() || {}).memTotal) || 0; } catch (e) { ram = 0; }
+  const gb = ram / (1024 * 1024 * 1024);
+  let names;
+  let note;
+  if (!(gb > 0)) {
+    names = ["Python", "Git", "SQLite", "Fastfetch", "Repair"];
+    note = "RAM was not readable, so the suggestions stay light.";
+  } else if (gb < 3) {
+    names = ["Python", "Git", "SQLite", "Fastfetch", "Repair"];
+    note = "This phone reports " + gb.toFixed(1) + " GB of RAM, so the suggestions stay light. Debian, a compiler, and model downloads are left off.";
+  } else if (gb < 6) {
+    names = ["Python", "Git", "Node", "SQLite", "Fastfetch", "Local model", "Repair"];
+    note = "This phone reports " + gb.toFixed(1) + " GB of RAM. The local model in this list is Scout, about 0.4 GB. The 3B and 7B downloads are left off.";
+  } else {
+    names = ["Python", "Git", "Node", "Compiler", "Debian", "Local model", "SQLite", "Repair"];
+    note = "This phone reports " + gb.toFixed(1) + " GB of RAM. These recipes are already in Parallel.";
+  }
+  return { names: names.filter(function (n) { return ideaIndex(n) >= 0; }), note: note };
+}
 function planPage() {
-  const chips = ["Python", "Local model", "GPU compute", "Format", "Remote shell", "Fastfetch"];
+  const sug = suggestBuilds();
   let html = '<div class="stack">';
-  html += '<p class="hint" id="askhint">' + esc(askHint(goalDraft)) + '</p><div class="chips">';
-  chips.forEach(function (c) { html += '<button class="chip" type="button" data-chip="' + esc(c) + '">' + esc(c) + '</button>'; });
-  html += '</div><textarea id="goal" placeholder="Query the terminal or enter a command..." enterkeyhint="send" autocomplete="off" autocapitalize="sentences" inputmode="text">' + esc(goalDraft) + '</textarea><button class="btn" type="button" id="plan">Write the steps</button><div id="steps"></div></div>';
+  html += '<p class="hint" id="askhint">' + esc(askHint(goalDraft)) + '</p>';
+  html += '<p class="muted">' + esc(sug.note) + ' One command runs at a time. A plan stops on the first failure and keeps at most 8 steps. A hot battery or chip sensor blocks a new install or build.</p>';
+  html += '<p class="sec">Suggested for this phone</p><div class="chips">';
+  sug.names.forEach(function (c) { html += '<button class="chip" type="button" data-chip="' + esc(c) + '">' + esc(c) + '</button>'; });
+  html += '</div>';
+  sug.names.forEach(function (name) {
+    const ix = ideaIndex(name);
+    const why = ix >= 0 ? IDEAS[ix][1] : "";
+    html += '<p class="muted"><b>' + esc(name) + '.</b> ' + esc(why) + '</p>';
+  });
+  html += '<textarea id="goal" placeholder="Query the terminal or enter a command..." enterkeyhint="send" autocomplete="off" autocapitalize="sentences" inputmode="text">' + esc(goalDraft) + '</textarea><button class="btn" type="button" id="plan">Write the steps</button><div id="steps"></div></div>';
   return html;
 }
 function mark(name) {
@@ -5599,6 +5701,14 @@ function exec(title, cmd, done) {
     finishExec(1);
     return;
   }
+  const hot = overloadReason(cmd);
+  if (hot) {
+    goNav({ view: "console", more: "menu" }, { silent: true });
+    pushBlock(blocks, { title: title, cmd: cmd.slice(0, 500), out: hot + "\nexit 1" });
+    render();
+    finishExec(1);
+    return;
+  }
   if (interactiveCmd(cmd)) {
     let r = "ok";
     try { r = String(MeridianPhone.openInTermux(cmd)); } catch (e) { r = "missing"; }
@@ -5674,7 +5784,20 @@ function exec(title, cmd, done) {
     meshCatchLocalPatch(finalOut);
     meshCatchSet(finalOut);
     finishExec(Number(code));
+    maybeHeal(title, cmd, finalOut, Number(code));
   }, 500);
+}
+let healOnce = false;
+function maybeHeal(title, cmd, out, code) {
+  const fixing = String(title || "") === "Fix" || /Releasing a stuck package installer/.test(String(cmd || ""));
+  if (fixing) { healOnce = false; return; }
+  if (Number(code) === 0) return;
+  const kind = fixKind(out);
+  if (kind !== "lock" && kind !== "configure") return;
+  if (healOnce || busy) return;
+  healOnce = true;
+  toast("The package install stopped halfway. Finishing it once.");
+  exec("Fix", lockScript(out), function () {});
 }
 function byName(name) {
   for (let i = 0; i < IDEAS.length; i++) if (IDEAS[i][0] === name) return IDEAS[i][2].slice();
@@ -5750,10 +5873,12 @@ function nextAgent() {
 function startAgent() {
   const cmds = planCommands();
   if (!cmds.length) { toast(t("noSteps")); return; }
+  if (cmds.length > 8) { toast("A plan runs at most 8 steps. Shorten this list."); return; }
   const SEP = "\n# ---- next step ----\n";
   askRun(t("runThePlan"), cmds.join(SEP), null, t("planRunWhy"), function (text) {
     agentLeft = text.split(/\n?# ---- next step ----\n?/).map(function (x) { return x.trim(); }).filter(Boolean);
     if (!agentLeft.length) { toast(t("noSteps")); return; }
+    if (agentLeft.length > 8) { agentLeft = []; toast("A plan runs at most 8 steps. Shorten this list."); return; }
     nextAgent();
   });
 }
@@ -5763,7 +5888,11 @@ function agentBar() {
 function showSteps(steps) {
   const box = document.getElementById("steps");
   if (!box) return;
-  box.innerHTML = steps.map(function (s, i) {
+  const all = Array.isArray(steps) ? steps : [];
+  const cut = all.length > 8 ? all.length - 8 : 0;
+  const shown = cut ? all.slice(0, 8) : all;
+  const note = cut ? '<p class="muted">This list had ' + all.length + ' steps. Parallel kept the first 8 so a long build does not pile onto the phone. The rest were left off.</p>' : "";
+  box.innerHTML = note + shown.map(function (s, i) {
     const cmd = typeof s === "string" ? s : s.cmd;
     const why = whyFor(cmd);
     return '<article class="plate stack"><p class="muted">' + esc(why) + '</p>' + cmdField(cmd, ' data-step="' + i + '"') + '<button class="ghost" type="button" data-runstep="' + i + '">Run</button></article>';
