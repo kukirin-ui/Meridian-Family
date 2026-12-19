@@ -1,0 +1,14 @@
+Meridian Family (the first Meridian Family apps, archived)
+Copyright (c) 2026 Alen Požun (kukirin-ui)
+
+MIT License (see LICENSE), as these apps' own Terms page said when they were released. Meridian continues in the
+Meridian-Code repository under the GNU GPL version 3.
+
+Designed and directed by Alen Požun and written with AI coding agents.
+
+Other people's work here keeps its own licence:
+- libadb-android - GPL-3.0-or-later OR Apache-2.0 (some files BSD-3-Clause) - src/meridian-elevation/third_party/
+  libadb-android/ (see its NOTICE and licence files)
+- BoringSSL, Conscrypt, Bouncy Castle, AndroidX / Jetpack Compose / Kotlin - built in from their packages; see
+  src/meridian-elevation/third_party/NOTICE
+- The zip files and APKs in this repository are builds of the code here, with the same components.
